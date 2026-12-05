@@ -6,9 +6,12 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
+/**
+ * Không có vai trò "ban tổ chức" riêng: ai tạo giải thì là ban tổ chức của giải đó
+ * (`tournaments.organizer`). Admin có mọi quyền trên mọi giải.
+ */
 export enum UserRole {
   Player = 'player',
-  Organizer = 'organizer',
   Admin = 'admin',
 }
 

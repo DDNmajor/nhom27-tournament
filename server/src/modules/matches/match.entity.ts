@@ -1,5 +1,6 @@
 import { Column, Entity, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { Entry } from '../entries/entry.entity';
+import type { BestOf } from '../tournaments/best-of';
 import { Tournament } from '../tournaments/tournament.entity';
 
 export enum MatchStatus {
@@ -39,6 +40,10 @@ export class Match {
 
   @ManyToOne(() => Entry, { nullable: true, onDelete: 'SET NULL' })
   player2: Entry | null;
+
+  /** Số ván của trận này. Ghi lúc sinh nhánh từ `tournaments.bestOf` / `bestOfOverrides`. */
+  @Column({ type: 'tinyint', default: 1 })
+  bestOf: BestOf;
 
   @Column({ type: 'int', nullable: true })
   score1: number | null;

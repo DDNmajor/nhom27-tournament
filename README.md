@@ -73,10 +73,12 @@ Các module khác làm theo cùng cấu trúc. Mỗi file có ghi chú `Owner:` 
 
 ## Cơ sở dữ liệu (bản nháp)
 
+Sơ đồ quan hệ (ERD) và giải thích chi tiết: [docs/database.md](docs/database.md).
+
 | Bảng            | Ý nghĩa                                                          |
 | --------------- | ---------------------------------------------------------------- |
-| `users`         | Tài khoản, vai trò: player / organizer / admin                   |
-| `tournaments`   | Giải đấu: game, thể thức, trạng thái, mốc thời gian              |
+| `users`         | Tài khoản, vai trò: player / admin                               |
+| `tournaments`   | Giải đấu: game, thể thức, trạng thái, mốc thời gian, số ván      |
 | `entries`       | Lượt đăng ký của người chơi vào giải: duyệt, check-in, hạt giống |
 | `matches`       | Trận đấu: vòng, vị trí, hai người chơi, tỉ số, trận kế tiếp      |
 | `match_reports` | Tỉ số mỗi bên tự báo, dùng để đối chiếu                          |

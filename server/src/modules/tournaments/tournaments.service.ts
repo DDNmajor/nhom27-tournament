@@ -1,9 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Paginated, PaginationQueryDto } from '../../common/pagination.dto';
 import { CreateTournamentDto } from './dto/create-tournament.dto';
-import { Tournament } from './tournament.entity';
+import { type BestOfOverrides, compactOverrides, invalidOverrideKeys } from './best-of';
+import { Tournament, TournamentFormat } from './tournament.entity';
 
 // Owner: Dũng. Đây là module mẫu: các module khác làm theo cùng cấu trúc
 // entity → dto → service (nghiệp vụ) → controller (chỉ nhận/trả HTTP).
@@ -28,6 +29,26 @@ export class TournamentsService {
 
   create(dto: CreateTournamentDto): Promise<Tournament> {
     // TODO(Dũng): gán organizer = người đang đăng nhập khi đã có JwtAuthGuard.
-    return this.repo.save(this.repo.create(dto));
+    const format = dto.format ?? TournamentFormat.SingleElimination;
+    const bestOfOverrides = normalizeOverrides(format, dto.bestOfOverrides);
+    return this.repo.save(this.repo.create({ ...dto, bestOfOverrides }));
   }
+}
+
+/**
+ * Kiểm tra số ván riêng có hợp với thể thức không (ví dụ vòng bảng không có chung kết).
+ * Object rỗng coi như không chỉnh riêng → null.
+ * TODO(Dũng): gọi lại hàm này ở API sửa giải, vì đổi thể thức có thể làm ghi đè cũ không còn hợp.
+ */
+export function normalizeOverrides(
+  format: TournamentFormat,
+  overrides: BestOfOverrides | null | undefined,
+): BestOfOverrides | null {
+  const invalid = invalidOverrideKeys(format, overrides);
+  if (invalid.length > 0) {
+    throw new BadRequestException(
+      `Thể thức ${format} không chỉnh riêng được số ván cho: ${invalid.join(', ')}`,
+    );
+  }
+  return compactOverrides(overrides);
 }
