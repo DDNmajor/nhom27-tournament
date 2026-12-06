@@ -7,12 +7,15 @@ import {
   tournamentStatusLabel,
   tournamentStatusTone,
 } from '../../lib/labels';
+import { RealtimeEvent } from '../../lib/realtime-events';
+import { useTournamentRoom } from '../../lib/socket';
 import { useApi } from '../../lib/useApi';
 import { canManage, useAuth } from '../auth/AuthContext';
 
 // Owner: Lợi (việc #13). Khung chung của mọi trang /tournaments/:id/...:
 // đầu trang (tên, game, trạng thái) + tab. Trang con lấy dữ liệu giải bằng useTournament().
-// TODO(Lợi): ảnh bìa ở đầu trang; TODO(Huy, #17): nghe 'tournament.updated' rồi gọi reload().
+// Thông tin giải tự tải lại khi server phát tournament.updated (server phát: Dũng #9, Huy #17).
+// TODO(Lợi): ảnh bìa ở đầu trang.
 
 export interface TournamentContext {
   tournament: Tournament;
@@ -29,6 +32,7 @@ export default function TournamentLayout() {
   const { id } = useParams();
   const { user } = useAuth();
   const { data: tournament, error, loading, reload } = useApi<Tournament>(`/tournaments/${id}`);
+  useTournamentRoom(tournament?.id, { [RealtimeEvent.TournamentUpdated]: reload });
 
   if (loading && !tournament) return <Loading />;
   if (error)

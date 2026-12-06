@@ -45,6 +45,8 @@ erDiagram
     int userId FK
     enum status
     datetime checkedInAt
+    varchar teamName
+    json teamMembers
     int seed
   }
   MATCHES {
@@ -81,7 +83,7 @@ Các bảng đều có thêm `createdAt` / `updatedAt` (lược bớt trên sơ 
 | --------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `users`         | Tài khoản                               | `role`: player / admin. Không có vai trò ban tổ chức riêng: ai tạo giải là ban tổ chức của giải đó. `passwordHash` không bao giờ trả về client.                                                                                                                                        |
 | `tournaments`   | Giải đấu                                | `format`: single_elimination / double_elimination / round_robin. `status`: draft → registration → check_in → ongoing → finished. `requireApproval`: bật thì đăng ký phải chờ duyệt. `bestOf`: 1 / 3 / 5 / 7 cho cả giải; `bestOfOverrides`: số ván riêng cho vòng đặc biệt (xem dưới). |
-| `entries`       | Lượt đăng ký của một người vào một giải | Mỗi người chỉ đăng ký 1 lần/giải. `status`: pending / approved / rejected. `checkedInAt` null = chưa check-in. `seed` 1 = mạnh nhất.                                                                                                                                                   |
+| `entries`       | Lượt đăng ký của một người vào một giải | Mỗi người chỉ đăng ký 1 lần/giải. `status`: pending / approved / rejected. `checkedInAt` null = chưa check-in. `seed` 1 = mạnh nhất. Đấu theo đội (P1): `teamName` + `teamMembers` (mảng tên dạng chữ), đấu cá nhân thì null.                                                          |
 | `matches`       | Một trận trong nhánh đấu                | Người chơi trỏ tới `entries`, không trỏ thẳng `users`. `nextMatch` + `nextMatchSlot` (1/2): người thắng đi tiếp vào trận nào, ô nào. `groupNo` chỉ dùng cho vòng bảng. `bestOf` ghi lúc sinh nhánh.                                                                                    |
 | `match_reports` | Tỉ số mỗi người chơi tự báo             | Hai báo cáo khớp nhau → ghi vào `matches`, `status = completed`. Lệch nhau → `status = disputed`, ban tổ chức phân xử.                                                                                                                                                                 |
 
@@ -106,3 +108,12 @@ vòng đặc biệt" thì `bestOfOverrides` lưu số ván riêng; thiếu khóa
 
 Lúc sinh nhánh, mỗi trận được ghi `matches.bestOf`. Tỉ số hợp lệ: người thắng thắng đúng ceil(N/2) ván,
 người thua ít hơn (Bo3: 2-0, 2-1). Hàm kiểm tra nằm ở `server/src/modules/tournaments/best-of.ts`.
+
+## Thời gian
+
+Mọi cột ngày giờ lưu theo **UTC**: server đặt `timezone: 'Z'` (`database.config.ts`), MySQL trong
+Docker chạy với `--default-time-zone=+00:00` (`docker-compose.yml`). API trả dạng ISO 8601 có chữ `Z`;
+client đổi sang giờ Việt Nam khi hiển thị (`formatDateTime` trong `client/src/lib/labels.ts`).
+
+Nếu `createdAt` lệch 7 tiếng so với các cột khác, nghĩa là container MySQL còn chạy cấu hình cũ:
+chạy `npm run db:up` để tạo lại container (dữ liệu vẫn giữ), rồi `npm run db:seed`.

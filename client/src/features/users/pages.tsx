@@ -12,8 +12,9 @@ export function ProfilePage() {
       owner="Lợi"
       task="#18"
       todo={[
-        'Tên hiển thị, nhân vật chính, các giải đã tham gia và thứ hạng.',
-        'API: GET /users/:id (Huy thêm khi làm việc #19; KHÔNG trả email người khác).',
+        'Tên hiển thị, nhân vật chính, các giải đã tham gia, các giải đã tổ chức.',
+        'API đã chạy: useApi<PublicProfile>(`/users/${id}`) (không có email). Thử /users/2 (btc, tổ chức 5 giải) và /users/3 (Akira, dự nhiều giải).',
+        'Thứ hạng cuối mỗi giải: chờ Hòa (việc #15) thêm vào dữ liệu.',
       ]}
     />
   );
@@ -27,10 +28,10 @@ export function MyTournamentsPage() {
       owner="Lợi"
       task="#18"
       todo={[
-        'Giải đã đăng ký (kèm trạng thái duyệt, check-in).',
-        'Trận đang chờ mình báo tỉ số (link sang /matches/:id).',
-        'Giải mình tổ chức (link sang trang quản lý).',
-        'Người đang đăng nhập: const { user } = useAuth();',
+        'Giải đã đăng ký: trạng thái duyệt (kể cả bị loại), đã check-in chưa.',
+        'Giải mình tổ chức, kể cả giải nháp (link sang trang quản lý).',
+        'Dữ liệu: useApi<MyTournamentsResponse>("/me/tournaments"). Dũng làm API này (docs/entries.md); dạng dữ liệu đã chốt, trong lúc chờ thì dùng dữ liệu giả cùng dạng.',
+        'P1: trận đang chờ mình báo tỉ số, từ GET /me/matches của Khánh (link sang /matches/:id).',
       ]}
     />
   );

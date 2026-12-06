@@ -44,6 +44,14 @@ export class Entry {
   @Column({ type: 'datetime', nullable: true })
   checkedInAt: Date | null;
 
+  /** Đấu theo đội (P1): tên đội. null = đấu cá nhân. */
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  teamName: string | null;
+
+  /** Tên các thành viên trong đội, chỉ là chữ, không gắn với tài khoản. null = đấu cá nhân. */
+  @Column({ type: 'json', nullable: true })
+  teamMembers: string[] | null;
+
   /** Hạt giống: 1 là mạnh nhất. null = xếp ngẫu nhiên. */
   @Column({ type: 'int', nullable: true })
   seed: number | null;

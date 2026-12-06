@@ -121,3 +121,114 @@ export interface BracketResponse {
   /** Sắp theo round rồi position. */
   matches: BracketMatch[];
 }
+
+// ---------- Người chơi trong giải: GET /tournaments/:id/entries ----------
+// Bản gốc: server/src/modules/entries/entry.types.ts. Quy ước: docs/entries.md.
+
+export interface EntryPlayer {
+  userId: number;
+  displayName: string;
+  mainCharacter: string | null;
+}
+
+export interface EntryView {
+  id: number;
+  tournamentId: number;
+  status: EntryStatus;
+  checkedIn: boolean;
+  checkedInAt: string | null;
+  /** 1 = mạnh nhất; null = chưa xếp. */
+  seed: number | null;
+  /** Đấu theo đội (P1). Đấu cá nhân thì cả hai là null. */
+  teamName: string | null;
+  teamMembers: string[] | null;
+  createdAt: string;
+  player: EntryPlayer;
+}
+
+export interface EntryCounts {
+  total: number;
+  pending: number;
+  approved: number;
+  rejected: number;
+  /** Đã duyệt và đã check-in: số người sẽ vào nhánh nếu bắt đầu giải lúc này. */
+  checkedIn: number;
+}
+
+export interface EntryListResponse {
+  tournamentId: number;
+  maxParticipants: number;
+  counts: EntryCounts;
+  /** Sắp theo hạt giống (chưa có hạt giống xếp sau), rồi theo thời điểm đăng ký. */
+  items: EntryView[];
+}
+
+// ---------- Giải của tôi: GET /me/tournaments (Dũng làm API, chưa chạy) ----------
+// Bản gốc: server/src/modules/entries/entry.types.ts. Khác hồ sơ công khai: có lượt bị loại,
+// trạng thái check-in và giải nháp mình tổ chức.
+
+export interface MyEntry {
+  tournamentId: number;
+  name: string;
+  game: string;
+  format: TournamentFormat;
+  status: TournamentStatus;
+  startsAt: string | null;
+  checkInStartsAt: string | null;
+  entryId: number;
+  /** Có cả 'rejected' để người chơi biết mình bị loại. */
+  entryStatus: EntryStatus;
+  checkedIn: boolean;
+  teamName: string | null;
+}
+
+export interface MyOrganizedTournament {
+  tournamentId: number;
+  name: string;
+  game: string;
+  format: TournamentFormat;
+  /** Có cả 'draft'. */
+  status: TournamentStatus;
+  startsAt: string | null;
+}
+
+export interface MyTournamentsResponse {
+  /** Mọi giải mình đăng ký, kể cả bị loại; đăng ký mới nhất trước. */
+  entries: MyEntry[];
+  /** Mọi giải mình tổ chức, kể cả nháp; tạo mới nhất trước. */
+  organized: MyOrganizedTournament[];
+}
+
+// ---------- Hồ sơ công khai: GET /users/:id ----------
+// Bản gốc: server/src/modules/users/user.types.ts. Không có email.
+
+export interface ProfileTournament {
+  tournamentId: number;
+  name: string;
+  game: string;
+  format: TournamentFormat;
+  status: TournamentStatus;
+  startsAt: string | null;
+  entryId: number;
+  entryStatus: EntryStatus;
+  teamName: string | null;
+}
+
+export interface OrganizedTournament {
+  tournamentId: number;
+  name: string;
+  game: string;
+  status: TournamentStatus;
+  startsAt: string | null;
+}
+
+export interface PublicProfile {
+  id: number;
+  displayName: string;
+  mainCharacter: string | null;
+  createdAt: string;
+  /** Giải đã đăng ký (bỏ lượt bị loại và giải nháp), mới nhất trước. */
+  tournaments: ProfileTournament[];
+  /** Giải người này tổ chức (bỏ giải nháp), mới nhất trước. */
+  organized: OrganizedTournament[];
+}

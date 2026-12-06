@@ -1,15 +1,24 @@
 import type { BracketResponse } from '../../api/types';
 import { Alert, Loading } from '../../components/ui';
+import { RealtimeEvent } from '../../lib/realtime-events';
+import { useTournamentRoom } from '../../lib/socket';
 import { useApi } from '../../lib/useApi';
 import { useTournament } from '../tournaments/TournamentLayout';
 import BracketView from './BracketView';
 
 // Owner: Khánh. Tab "Nhánh đấu" của trang giải: lấy dữ liệu thật rồi đưa cho BracketView.
-// TODO(Khánh + Huy, #17): useTournamentRoom(tournament.id, { 'bracket.updated': reload,
-// 'match.updated': reload }) để nhánh tự cập nhật khi có người báo tỉ số.
+// Nhánh tự tải lại khi server phát bracket.updated / match.updated (server phát: Huy #17,
+// Hòa #15, Khánh #16).
 export default function BracketTab() {
   const { tournament } = useTournament();
-  const { data, error, loading } = useApi<BracketResponse>(`/tournaments/${tournament.id}/bracket`);
+  const { data, error, loading, reload } = useApi<BracketResponse>(
+    `/tournaments/${tournament.id}/bracket`,
+  );
+
+  useTournamentRoom(tournament.id, {
+    [RealtimeEvent.BracketUpdated]: reload,
+    [RealtimeEvent.MatchUpdated]: reload,
+  });
 
   if (loading && !data) return <Loading />;
   if (error) return <Alert tone="error">{error}</Alert>;

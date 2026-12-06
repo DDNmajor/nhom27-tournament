@@ -39,9 +39,10 @@ export function toBracketMatch(match: Match): BracketMatch {
 
 // Owner: Hòa (sinh nhánh) + Khánh (đọc nhánh để vẽ).
 // Phần đọc nhánh đã xong để Khánh và Lợi dùng ngay với dữ liệu mẫu (npm run db:seed).
-// TODO(Hòa): generate(tournamentId): lấy entry đã duyệt + đã check-in, gọi
-// generateSingleElimination (bracket.generator.ts), lưu thành Match, gán bestOf từng trận,
-// rồi phát realtime 'bracket.updated'.
+// TODO(Hòa): generate(tournamentId): lấy người vào nhánh bằng
+// EntriesService.findEligibleForBracket (import EntriesModule; đã duyệt + đã check-in, sắp theo
+// hạt giống), gọi generateSingleElimination (bracket.generator.ts), lưu thành Match, gán bestOf
+// từng trận, rồi phát RealtimeEvent.BracketUpdated (docs/realtime.md).
 @Injectable()
 export class BracketsService {
   constructor(

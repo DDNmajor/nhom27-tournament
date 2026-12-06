@@ -7,15 +7,15 @@ import SettingsPage from './features/auth/SettingsPage';
 import BracketPlaygroundPage from './features/bracket/BracketPlaygroundPage';
 import BracketTab from './features/bracket/BracketTab';
 import UiKitPage from './features/dev/UiKitPage';
+import ManageMatchesPage from './features/matches/ManageMatchesPage';
 import MatchPage from './features/matches/MatchPage';
 import CreateTournamentPage from './features/tournaments/CreateTournamentPage';
 import ManageLayout from './features/tournaments/manage/ManageLayout';
-import {
-  ManageMatchesPage,
-  ManageOverviewPage,
-  ManageParticipantsPage,
-} from './features/tournaments/manage/pages';
-import { OverviewTab, ParticipantsTab, ResultsTab } from './features/tournaments/tabs';
+import ManageOverviewPage from './features/tournaments/manage/ManageOverviewPage';
+import ManageParticipantsPage from './features/tournaments/manage/ManageParticipantsPage';
+import OverviewTab from './features/tournaments/tabs/OverviewTab';
+import ParticipantsTab from './features/tournaments/tabs/ParticipantsTab';
+import ResultsTab from './features/tournaments/tabs/ResultsTab';
 import TournamentLayout from './features/tournaments/TournamentLayout';
 import TournamentListPage from './features/tournaments/TournamentListPage';
 import { MyTournamentsPage, ProfilePage } from './features/users/pages';

@@ -114,8 +114,17 @@ update(@CurrentUser() user: AuthUser) {}  // nhớ viết: import type { AuthUse
 - http://localhost:5173/dev/ui: mẫu các thành phần giao diện dùng chung.
 - http://localhost:5173/dev/bracket: nhánh đấu vẽ từ dữ liệu giả, không cần server.
 
-**Nhánh đấu:** dạng dữ liệu và quy ước ở [docs/bracket.md](docs/bracket.md). API
-`GET /api/tournaments/:id/bracket` đã chạy với dữ liệu mẫu.
+**API đọc đã chạy với dữ liệu mẫu** (dạng dữ liệu và quy ước trong từng file):
+
+| API                                    | Tài liệu                           | Ai dùng         |
+| -------------------------------------- | ---------------------------------- | --------------- |
+| `GET /api/tournaments/:id/bracket`     | [docs/bracket.md](docs/bracket.md) | Hòa, Khánh, Lợi |
+| `GET /api/tournaments/:id/entries`     | [docs/entries.md](docs/entries.md) | Dũng, Lợi, Hòa  |
+| `GET /api/users/:id` (hồ sơ công khai) | [docs/entries.md](docs/entries.md) | Lợi, Huy        |
+
+**Realtime:** danh sách sự kiện, cách phát ở server và cách nghe ở client trong
+[docs/realtime.md](docs/realtime.md). Trang giải và tab Nhánh đấu đã nghe sẵn; server phát là tự
+cập nhật.
 
 ## Cơ sở dữ liệu (bản nháp)
 
