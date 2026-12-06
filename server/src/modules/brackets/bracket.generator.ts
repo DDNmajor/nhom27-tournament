@@ -1,4 +1,4 @@
-// Owner: Hòa (tuần 1–2). Hàm thuần (không đụng DB) để dễ viết unit test.
+// Owner: Dũng (tuần 1–2). Hàm thuần (không đụng DB) để dễ viết unit test.
 // BracketsService sẽ gọi các hàm này rồi lưu kết quả thành các Match.
 // Dạng dữ liệu cuối cùng client nhận: bracket.types.ts và docs/bracket.md.
 
@@ -9,7 +9,7 @@ export interface SeededEntry {
 }
 
 /**
- * Một trận dự kiến. Quy ước đã thống nhất với Khánh (vẽ nhánh), xem docs/bracket.md:
+ * Một trận dự kiến. Quy ước đã thống nhất với Hòa (vẽ nhánh), xem docs/bracket.md:
  * - Nhánh luôn đủ hình: bracketSize(n) / 2 trận ở vòng 1, rồi mỗi vòng giảm một nửa.
  * - Bye: trận vòng 1 chỉ có MỘT người (ô kia null). Người đó thắng luôn và đã có mặt
  *   ở trận vòng 2 tương ứng. Không bao giờ có trận vòng 1 mà cả hai ô đều null.
@@ -34,5 +34,5 @@ export function bracketSize(n: number): number {
 
 /** Sinh nhánh loại trực tiếp có hạt giống và bye. */
 export function generateSingleElimination(_entries: SeededEntry[]): PlannedMatch[] {
-  throw new Error('TODO(Hòa): sinh nhánh loại trực tiếp');
+  throw new Error('TODO(Dũng): sinh nhánh loại trực tiếp');
 }

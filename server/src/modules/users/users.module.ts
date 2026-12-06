@@ -6,7 +6,7 @@ import { User } from './user.entity';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 
-// Owner: Huy. Hồ sơ người chơi (GET /users/:id) do Lợi làm giao diện.
+// Owner: Huy. Hồ sơ người chơi (GET /users/:id) do Khánh làm giao diện.
 @Module({
   imports: [TypeOrmModule.forFeature([User, Entry, Tournament])],
   controllers: [UsersController],

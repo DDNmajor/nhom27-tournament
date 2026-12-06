@@ -7,10 +7,10 @@ Tính năng lấy cảm hứng từ Tonamel; tên, logo, giao diện là của n
 | Thành viên                 | Phụ trách                                                       |
 | -------------------------- | --------------------------------------------------------------- |
 | Lê Quang Huy (trưởng nhóm) | Khung dự án, CSDL, đăng nhập & phân quyền, realtime, triển khai |
-| Nguyễn Hữu Dũng            | Giải đấu: tạo/sửa giải, đăng ký, duyệt, check-in                |
-| Lê Xuân Hòa                | Nhánh đấu: thuật toán sinh nhánh, vòng bảng                     |
-| Phạm Quốc Khánh            | Trận đấu: báo tỉ số hai phía, phân xử, vẽ nhánh đấu             |
-| Trần Bá Lợi                | Trang công khai, hồ sơ người chơi, báo cáo & slide              |
+| Nguyễn Hữu Dũng            | Nhánh đấu: thuật toán sinh nhánh, vòng bảng                     |
+| Lê Xuân Hòa                | Trận đấu: báo tỉ số hai phía, phân xử, vẽ nhánh đấu             |
+| Phạm Quốc Khánh            | Trang công khai, hồ sơ người chơi, báo cáo & slide              |
+| Trần Bá Lợi                | Giải đấu: tạo/sửa giải, đăng ký, duyệt, check-in                |
 
 ## Công nghệ
 
@@ -116,11 +116,11 @@ update(@CurrentUser() user: AuthUser) {}  // nhớ viết: import type { AuthUse
 
 **API đọc đã chạy với dữ liệu mẫu** (dạng dữ liệu và quy ước trong từng file):
 
-| API                                    | Tài liệu                           | Ai dùng         |
-| -------------------------------------- | ---------------------------------- | --------------- |
-| `GET /api/tournaments/:id/bracket`     | [docs/bracket.md](docs/bracket.md) | Hòa, Khánh, Lợi |
-| `GET /api/tournaments/:id/entries`     | [docs/entries.md](docs/entries.md) | Dũng, Lợi, Hòa  |
-| `GET /api/users/:id` (hồ sơ công khai) | [docs/entries.md](docs/entries.md) | Lợi, Huy        |
+| API                                    | Tài liệu                           | Ai dùng          |
+| -------------------------------------- | ---------------------------------- | ---------------- |
+| `GET /api/tournaments/:id/bracket`     | [docs/bracket.md](docs/bracket.md) | Dũng, Hòa, Khánh |
+| `GET /api/tournaments/:id/entries`     | [docs/entries.md](docs/entries.md) | Lợi, Khánh, Dũng |
+| `GET /api/users/:id` (hồ sơ công khai) | [docs/entries.md](docs/entries.md) | Khánh, Huy       |
 
 **Realtime:** danh sách sự kiện, cách phát ở server và cách nghe ở client trong
 [docs/realtime.md](docs/realtime.md). Trang giải và tab Nhánh đấu đã nghe sẵn; server phát là tự

@@ -1,5 +1,5 @@
 // Dữ liệu GIẢ cho nhánh đấu, đúng dạng GET /api/tournaments/:id/bracket (docs/bracket.md).
-// Khánh dùng để vẽ nhánh khi chưa có thuật toán của Hòa. Xem trực tiếp: /dev/bracket
+// Hòa dùng để vẽ nhánh khi chưa có thuật toán của Dũng. Xem trực tiếp: /dev/bracket
 // Thêm tình huống mới: thêm một mục vào `bracketFixtures` ở cuối file.
 import type {
   BestOf,
@@ -15,7 +15,7 @@ const NAMES = [
   'Khói', 'Lửa Xanh', 'Mèo Mun', 'Nấm Lùn', 'Ốc Sên', 'Phượng', 'Quạ', 'Rồng Con',
 ];
 
-/** Thứ tự hạt giống vòng 1 (viết tay cho dữ liệu giả; thuật toán thật là việc của Hòa). */
+/** Thứ tự hạt giống vòng 1 (viết tay cho dữ liệu giả; thuật toán thật là việc của Dũng). */
 const SEED_ORDER: Record<number, number[]> = {
   2: [1, 2],
   4: [1, 4, 2, 3],

@@ -1,13 +1,13 @@
 import { TodoScreen } from '../../../components/ui';
 
-// Owner: Dũng (việc #14). Lấy dữ liệu giải: const { tournament, reload } = useTournament();
+// Owner: Lợi (việc #14). Lấy dữ liệu giải: const { tournament, reload } = useTournament();
 
 /** /tournaments/:id/manage/participants */
 export default function ManageParticipantsPage() {
   return (
     <TodoScreen
       title="Duyệt và check-in"
-      owner="Dũng"
+      owner="Lợi"
       task="#14"
       todo={[
         'Danh sách đọc từ GET /tournaments/:id/entries (đã chạy, dạng EntryListResponse, docs/entries.md). Phần cần viết là các API ghi (entries.controller.ts).',

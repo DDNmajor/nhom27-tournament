@@ -15,7 +15,7 @@ describe('bracketSize', () => {
   });
 });
 
-// Các ca kiểm thử cần có cho generateSingleElimination (Hòa viết):
+// Các ca kiểm thử cần có cho generateSingleElimination (Dũng viết):
 describe('generateSingleElimination', () => {
   it.todo('8 người: 7 trận, 3 vòng');
   it.todo('hạt giống 1 và 2 chỉ gặp nhau ở chung kết');

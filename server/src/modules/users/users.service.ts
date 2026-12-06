@@ -8,10 +8,10 @@ import type { PublicProfile } from './user.types';
 
 const iso = (date: Date | null) => date?.toISOString() ?? null;
 
-// Owner: Huy. Phần đọc hồ sơ đã xong để Lợi làm trang /users/:id (việc #18).
+// Owner: Huy. Phần đọc hồ sơ đã xong để Khánh làm trang /users/:id (việc #18).
 // TODO(Huy, #19): updateMe (displayName, mainCharacter), changePassword (currentPassword,
 //   newPassword; so mật khẩu cũ bằng bcrypt như auth.service.ts).
-// TODO(Hòa, #15): khi có thứ hạng cuối, thêm placement vào ProfileTournament.
+// TODO(Dũng, #15): khi có thứ hạng cuối, thêm placement vào ProfileTournament.
 @Injectable()
 export class UsersService {
   constructor(

@@ -5,9 +5,9 @@ import { formatLabel, tournamentStatusLabel, tournamentStatusTone } from '../../
 import { useApi } from '../../lib/useApi';
 import { useAuth } from '../auth/AuthContext';
 
-// Owner: Lợi (giao diện, việc #13) + Dũng (API tìm và lọc, việc #9).
+// Owner: Khánh (giao diện, việc #13) + Lợi (API tìm và lọc, việc #9).
 // Mẫu cho cả nhóm: gọi API bằng useApi, xử lý đang tải / lỗi / rỗng bằng components/ui.
-// TODO(Lợi): ô tìm theo tên; lọc theo game, trạng thái, thể thức (?q=&game=&status=&format=);
+// TODO(Khánh): ô tìm theo tên; lọc theo game, trạng thái, thể thức (?q=&game=&status=&format=);
 // phân trang; hiển thị dạng thẻ có ảnh bìa.
 export default function TournamentListPage() {
   const { user } = useAuth();

@@ -3,8 +3,8 @@ import { bestOfLabel, formatDateTime } from '../../../lib/labels';
 import RegistrationActions from '../../entries/RegistrationActions';
 import { useTournament } from '../TournamentLayout';
 
-// Owner: Lợi (việc #13). Nút đăng ký / check-in là component của Dũng (RegistrationActions),
-// đã đặt sẵn bên dưới: Lợi không sửa phần bên trong nút, Dũng không sửa file này.
+// Owner: Khánh (việc #13). Nút đăng ký / check-in là component của Lợi (RegistrationActions),
+// đã đặt sẵn bên dưới: Khánh không sửa phần bên trong nút, Lợi không sửa file này.
 
 const overrideLabel: Record<string, string> = {
   semiFinal: 'Bán kết',
@@ -66,7 +66,7 @@ export default function OverviewTab() {
       {t.rules && <Card title="Luật">{t.rules}</Card>}
       <TodoScreen
         title="Phần còn thiếu của tab Tổng quan"
-        owner="Lợi"
+        owner="Khánh"
         task="#13"
         todo={['Ảnh bìa, xuống dòng cho giới thiệu/luật, bố cục đẹp hơn.']}
       />

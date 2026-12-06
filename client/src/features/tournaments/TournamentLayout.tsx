@@ -12,10 +12,10 @@ import { useTournamentRoom } from '../../lib/socket';
 import { useApi } from '../../lib/useApi';
 import { canManage, useAuth } from '../auth/AuthContext';
 
-// Owner: Lợi (việc #13). Khung chung của mọi trang /tournaments/:id/...:
+// Owner: Khánh (việc #13). Khung chung của mọi trang /tournaments/:id/...:
 // đầu trang (tên, game, trạng thái) + tab. Trang con lấy dữ liệu giải bằng useTournament().
-// Thông tin giải tự tải lại khi server phát tournament.updated (server phát: Dũng #9, Huy #17).
-// TODO(Lợi): ảnh bìa ở đầu trang.
+// Thông tin giải tự tải lại khi server phát tournament.updated (server phát: Lợi #9, Huy #17).
+// TODO(Khánh): ảnh bìa ở đầu trang.
 
 export interface TournamentContext {
   tournament: Tournament;

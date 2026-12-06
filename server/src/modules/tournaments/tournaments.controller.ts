@@ -28,6 +28,6 @@ export class TournamentsController {
     return this.service.create(dto, user);
   }
 
-  // TODO(Dũng): PATCH ':id' và DELETE ':id' gắn @ManageTournament() (tournament-access.ts)
+  // TODO(Lợi): PATCH ':id' và DELETE ':id' gắn @ManageTournament() (tournament-access.ts)
   // để chỉ ban tổ chức của giải hoặc quản trị gọi được.
 }

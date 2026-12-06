@@ -1,4 +1,4 @@
-// HỢP ĐỒNG DỮ LIỆU NHÁNH ĐẤU giữa Hòa (sinh nhánh), Khánh (vẽ nhánh, báo tỉ số) và Lợi (trang giải).
+// HỢP ĐỒNG DỮ LIỆU NHÁNH ĐẤU giữa Dũng (sinh nhánh), Hòa (vẽ nhánh, báo tỉ số) và Khánh (trang giải).
 // Bản sao bên client: client/src/api/types.ts. Sửa một bên thì sửa cả bên kia + docs/bracket.md.
 import type { BestOf } from '../tournaments/best-of';
 import type { TournamentFormat, TournamentStatus } from '../tournaments/tournament.entity';

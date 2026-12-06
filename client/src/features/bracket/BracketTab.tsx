@@ -6,9 +6,9 @@ import { useApi } from '../../lib/useApi';
 import { useTournament } from '../tournaments/TournamentLayout';
 import BracketView from './BracketView';
 
-// Owner: Khánh. Tab "Nhánh đấu" của trang giải: lấy dữ liệu thật rồi đưa cho BracketView.
+// Owner: Hòa. Tab "Nhánh đấu" của trang giải: lấy dữ liệu thật rồi đưa cho BracketView.
 // Nhánh tự tải lại khi server phát bracket.updated / match.updated (server phát: Huy #17,
-// Hòa #15, Khánh #16).
+// Dũng #15, Hòa #16).
 export default function BracketTab() {
   const { tournament } = useTournament();
   const { data, error, loading, reload } = useApi<BracketResponse>(

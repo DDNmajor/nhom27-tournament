@@ -5,7 +5,7 @@ import { Tournament } from '../tournaments/tournament.entity';
 import { BracketsController } from './brackets.controller';
 import { BracketsService } from './brackets.service';
 
-// Owner: Hòa. Dạng dữ liệu trả về: bracket.types.ts (thống nhất với Khánh, Lợi).
+// Owner: Dũng. Dạng dữ liệu trả về: bracket.types.ts (thống nhất với Hòa, Khánh).
 @Module({
   imports: [MatchesModule, TypeOrmModule.forFeature([Tournament])],
   controllers: [BracketsController],

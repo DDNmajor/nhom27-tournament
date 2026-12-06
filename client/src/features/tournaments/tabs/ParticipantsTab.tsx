@@ -1,13 +1,13 @@
 import { TodoScreen } from '../../../components/ui';
 
-// Owner: Lợi (việc #18). Lấy dữ liệu giải: const { tournament } = useTournament();
+// Owner: Khánh (việc #18). Lấy dữ liệu giải: const { tournament } = useTournament();
 
 /** /tournaments/:id/participants */
 export default function ParticipantsTab() {
   return (
     <TodoScreen
       title="Người chơi"
-      owner="Lợi"
+      owner="Khánh"
       task="#18"
       todo={[
         'Bảng người chơi: tên, hạt giống, trạng thái duyệt (entryStatusLabel), đã check-in chưa.',

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Badge, ButtonLink, Card, PageHeader } from '../components/ui';
 
-// Owner: Lợi (việc #13).
-// TODO(Lợi): giải đang diễn ra và sắp diễn ra, ô tìm kiếm, nút Tạo giải (trang thiết kế, mục
+// Owner: Khánh (việc #13).
+// TODO(Khánh): giải đang diễn ra và sắp diễn ra, ô tìm kiếm, nút Tạo giải (trang thiết kế, mục
 // Danh sách màn hình). Dòng kiểm tra server bên dưới giữ lại khi dev cũng được.
 export default function HomePage() {
   const [health, setHealth] = useState<'checking' | 'ok' | 'down'>('checking');

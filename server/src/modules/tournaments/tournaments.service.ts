@@ -7,7 +7,7 @@ import { CreateTournamentDto } from './dto/create-tournament.dto';
 import { type BestOfOverrides, compactOverrides, invalidOverrideKeys } from './best-of';
 import { Tournament, TournamentFormat } from './tournament.entity';
 
-// Owner: Dũng. Đây là module mẫu: các module khác làm theo cùng cấu trúc
+// Owner: Lợi. Đây là module mẫu: các module khác làm theo cùng cấu trúc
 // entity → dto → service (nghiệp vụ) → controller (chỉ nhận/trả HTTP).
 @Injectable()
 export class TournamentsService {
@@ -38,7 +38,7 @@ export class TournamentsService {
 /**
  * Kiểm tra số ván riêng có hợp với thể thức không (ví dụ vòng bảng không có chung kết).
  * Object rỗng coi như không chỉnh riêng → null.
- * TODO(Dũng): gọi lại hàm này ở API sửa giải, vì đổi thể thức có thể làm ghi đè cũ không còn hợp.
+ * TODO(Lợi): gọi lại hàm này ở API sửa giải, vì đổi thể thức có thể làm ghi đè cũ không còn hợp.
  */
 export function normalizeOverrides(
   format: TournamentFormat,

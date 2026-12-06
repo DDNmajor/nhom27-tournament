@@ -1,11 +1,11 @@
 import { TodoScreen } from '../../components/ui';
 
-// Owner: Dũng (việc #10). Route đã bọc RequireAuth: tới được đây là đã đăng nhập.
+// Owner: Lợi (việc #10). Route đã bọc RequireAuth: tới được đây là đã đăng nhập.
 export default function CreateTournamentPage() {
   return (
     <TodoScreen
       title="Tạo giải"
-      owner="Dũng"
+      owner="Lợi"
       task="#10"
       todo={[
         'Form: tên, game, giới thiệu, luật, thể thức, số người tối đa, ảnh bìa (dán link), các mốc thời gian.',

@@ -1,7 +1,7 @@
 import type { TournamentFormat, TournamentStatus } from '../tournaments/tournament.entity';
 import type { EntryStatus } from './entry.entity';
 
-// Dạng dữ liệu lượt đăng ký trả về client. Dũng (ghi), Lợi (tab Người chơi), Hòa (bắt đầu giải)
+// Dạng dữ liệu lượt đăng ký trả về client. Lợi (ghi), Khánh (tab Người chơi), Dũng (bắt đầu giải)
 // dùng chung. Bản sao phía client: client/src/api/types.ts. Quy ước: docs/entries.md.
 
 export interface EntryPlayer {
@@ -47,7 +47,7 @@ export interface EntryListResponse {
   items: EntryView[];
 }
 
-// ---------- GET /me/tournaments (Dũng làm API, Lợi làm trang "Giải của tôi") ----------
+// ---------- GET /me/tournaments (Lợi làm API, Khánh làm trang "Giải của tôi") ----------
 // Khác hồ sơ công khai GET /users/:id: chỉ chính người đó xem, nên CÓ lượt bị loại, trạng thái
 // check-in và giải nháp mình tổ chức.
 

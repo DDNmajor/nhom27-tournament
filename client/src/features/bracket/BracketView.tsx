@@ -3,8 +3,8 @@ import type { BracketMatch, BracketPlayer, BracketResponse } from '../../api/typ
 import { EmptyState } from '../../components/ui';
 import { bestOfLabel, matchStatusLabel } from '../../lib/labels';
 
-// Owner: Khánh (việc #12). BẢN TẠM: các vòng xếp thành cột, chưa có đường nối giữa các trận.
-// TODO(Khánh): vẽ nhánh thật (đường nối trận → trận kế tiếp, căn giữa theo cặp trận trước),
+// Owner: Hòa (việc #12). BẢN TẠM: các vòng xếp thành cột, chưa có đường nối giữa các trận.
+// TODO(Hòa): vẽ nhánh thật (đường nối trận → trận kế tiếp, căn giữa theo cặp trận trước),
 // làm nổi trận của người đang xem, bấm vào trận mở /matches/:id.
 // Component chỉ nhận dữ liệu qua props, không tự gọi API: thử với dữ liệu giả ở /dev/bracket.
 

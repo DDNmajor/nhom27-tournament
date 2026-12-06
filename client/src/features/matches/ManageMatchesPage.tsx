@@ -1,7 +1,7 @@
 import { TodoScreen } from '../../components/ui';
 
-// Owner: Khánh (việc #16). Nằm trong khu quản lý (/tournaments/:id/manage/matches) nhưng file
-// thuộc thư mục matches để Khánh không phải sửa file của Dũng.
+// Owner: Hòa (việc #16). Nằm trong khu quản lý (/tournaments/:id/manage/matches) nhưng file
+// thuộc thư mục matches để Hòa không phải sửa file của Lợi.
 // Lấy dữ liệu giải: const { tournament, reload } = useTournament();  (tournaments/TournamentLayout)
 
 /** /tournaments/:id/manage/matches */
@@ -9,7 +9,7 @@ export default function ManageMatchesPage() {
   return (
     <TodoScreen
       title="Trận đấu"
-      owner="Khánh"
+      owner="Hòa"
       task="#16"
       todo={[
         'Danh sách trận, trận tranh chấp lên đầu.',

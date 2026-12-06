@@ -2,7 +2,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext';
 import { Button } from './ui';
 
-// Thanh điều hướng chung. Owner: Huy (phần tài khoản), Lợi (bố cục).
+// Thanh điều hướng chung. Owner: Huy (phần tài khoản), Khánh (bố cục).
 export default function Layout() {
   const { user, checking, logout } = useAuth();
   const navigate = useNavigate();

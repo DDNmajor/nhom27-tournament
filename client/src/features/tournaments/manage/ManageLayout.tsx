@@ -2,9 +2,9 @@ import { Outlet } from 'react-router-dom';
 import { Alert, Tabs } from '../../../components/ui';
 import { useTournament } from '../TournamentLayout';
 
-// Owner: Dũng. Khu quản lý /tournaments/:id/manage/... chỉ ban tổ chức (hoặc quản trị) thấy.
+// Owner: Lợi. Khu quản lý /tournaments/:id/manage/... chỉ ban tổ chức (hoặc quản trị) thấy.
 // Ẩn ở client chỉ để gọn giao diện; server vẫn chặn bằng @ManageTournament().
-// Tab "Trận đấu" là của Khánh, file ở features/matches/ManageMatchesPage.tsx.
+// Tab "Trận đấu" là của Hòa, file ở features/matches/ManageMatchesPage.tsx.
 export default function ManageLayout() {
   const context = useTournament();
   const base = `/tournaments/${context.tournament.id}/manage`;

@@ -1,7 +1,7 @@
 # Dữ liệu nhánh đấu
 
-Hòa (sinh nhánh), Khánh (vẽ nhánh, báo tỉ số) và Lợi (trang giải) dùng chung một dạng dữ liệu.
-Nhờ vậy ba người làm song song được: Hòa test thuật toán bằng hàm thuần, Khánh vẽ bằng dữ liệu
+Dũng (sinh nhánh), Hòa (vẽ nhánh, báo tỉ số) và Khánh (trang giải) dùng chung một dạng dữ liệu.
+Nhờ vậy ba người làm song song được: Dũng test thuật toán bằng hàm thuần, Hòa vẽ bằng dữ liệu
 giả, khi ghép chỉ đổi nguồn dữ liệu.
 
 - Kiểu dữ liệu: `server/src/modules/brackets/bracket.types.ts` (server) và

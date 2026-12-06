@@ -1,13 +1,13 @@
 import { useParams } from 'react-router-dom';
 import { TodoScreen } from '../../components/ui';
 
-// Owner: Khánh (việc #16).
+// Owner: Hòa (việc #16).
 export default function MatchPage() {
   const { id } = useParams();
   return (
     <TodoScreen
       title={`Trận #${id}`}
-      owner="Khánh"
+      owner="Hòa"
       task="#16"
       todo={[
         'Hai người chơi, số ván (Bo), trạng thái, tỉ số mỗi bên đã báo.',

@@ -1,6 +1,6 @@
 import { TournamentFormat } from './tournament.entity';
 
-// Số ván mỗi trận (Bo). Owner: Hòa (ghi vào từng trận khi sinh nhánh), Khánh (kiểm tra tỉ số).
+// Số ván mỗi trận (Bo). Owner: Dũng (ghi vào từng trận khi sinh nhánh), Hòa (kiểm tra tỉ số).
 
 export const BEST_OF_VALUES = [1, 3, 5, 7] as const;
 export type BestOf = (typeof BEST_OF_VALUES)[number];

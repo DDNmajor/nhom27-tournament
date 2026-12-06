@@ -14,5 +14,5 @@ export class BracketsController {
     return this.brackets.getBracket(id);
   }
 
-  // TODO(Hòa): @Post() @ManageTournament() → sinh nhánh khi ban tổ chức bấm "Bắt đầu giải".
+  // TODO(Dũng): @Post() @ManageTournament() → sinh nhánh khi ban tổ chức bấm "Bắt đầu giải".
 }

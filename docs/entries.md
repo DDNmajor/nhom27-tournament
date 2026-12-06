@@ -1,8 +1,8 @@
 # Dữ liệu người chơi trong giải và hồ sơ
 
-Dũng (đăng ký, duyệt, check-in), Lợi (tab Người chơi, trang hồ sơ) và Hòa (bắt đầu giải) dùng chung
+Lợi (đăng ký, duyệt, check-in), Khánh (tab Người chơi, trang hồ sơ) và Dũng (bắt đầu giải) dùng chung
 các dạng dữ liệu dưới đây. Phần **đọc** đã chạy với dữ liệu mẫu (`npm run db:seed`); phần **ghi**
-là việc #14 của Dũng.
+là việc #14 của Lợi.
 
 - Kiểu dữ liệu: `server/src/modules/entries/entry.types.ts`, `server/src/modules/users/user.types.ts`
   (server) và `client/src/api/types.ts` (client). Sửa một bên thì sửa cả bên kia và file này.
@@ -46,11 +46,11 @@ Quy ước:
 6. **Thời gian** là ISO 8601 theo UTC; hiển thị bằng `formatDateTime` (`client/src/lib/labels.ts`).
 7. Người chơi không kèm email.
 
-Hòa lấy người vào nhánh bằng `EntriesService.findEligibleForBracket(tournamentId)` (đã lọc đã duyệt
+Dũng lấy người vào nhánh bằng `EntriesService.findEligibleForBracket(tournamentId)` (đã lọc đã duyệt
 
 - đã check-in, đã sắp theo hạt giống), không tự viết lại điều kiện.
 
-Phần ghi (Dũng), đường dẫn theo trang thiết kế:
+Phần ghi (Lợi), đường dẫn theo trang thiết kế:
 
 | Method | Đường dẫn                     | Quyền       |
 | ------ | ----------------------------- | ----------- |
@@ -61,10 +61,10 @@ Phần ghi (Dũng), đường dẫn theo trang thiết kế:
 
 Ghi xong thì phát `RealtimeEvent.EntriesUpdated` (xem [realtime.md](realtime.md)).
 
-## `GET /api/me/tournaments` (Dũng làm, chưa chạy)
+## `GET /api/me/tournaments` (Lợi làm, chưa chạy)
 
-Dữ liệu trang "Giải của tôi" (Lợi). Cần đăng nhập, chỉ trả dữ liệu của chính người đó. Dạng dữ
-liệu đã chốt (`MyTournamentsResponse`), nên Lợi làm giao diện với dữ liệu giả cùng dạng trong lúc
+Dữ liệu trang "Giải của tôi" (Khánh). Cần đăng nhập, chỉ trả dữ liệu của chính người đó. Dạng dữ
+liệu đã chốt (`MyTournamentsResponse`), nên Khánh làm giao diện với dữ liệu giả cùng dạng trong lúc
 chờ.
 
 ```json
@@ -105,7 +105,7 @@ Khác `GET /users/:id` (hồ sơ công khai) ở 3 chỗ:
   ban tổ chức tìm lại giải mình đang soạn.
 
 Sắp xếp: `entries` theo thời điểm đăng ký, `organized` theo thời điểm tạo, mới nhất trước.
-Trận đang chờ mình báo tỉ số **không** nằm ở đây: đó là `GET /me/matches` của Khánh (P1).
+Trận đang chờ mình báo tỉ số **không** nằm ở đây: đó là `GET /me/matches` của Hòa (P1).
 
 ## `GET /api/users/:id`
 
@@ -136,5 +136,5 @@ Hồ sơ công khai, ai cũng xem được. **Không** có email hay vai trò.
 
 - `tournaments`: giải đã đăng ký, bỏ lượt bị loại và giải nháp, mới nhất trước.
 - `organized`: giải người này tổ chức, bỏ giải nháp, mới nhất trước.
-- Thứ hạng cuối mỗi giải sẽ thêm sau khi Hòa làm việc #15.
+- Thứ hạng cuối mỗi giải sẽ thêm sau khi Dũng làm việc #15.
 - Sửa hồ sơ, đổi mật khẩu (`PATCH /users/me`, `PATCH /users/me/password`) là việc #19 của Huy.

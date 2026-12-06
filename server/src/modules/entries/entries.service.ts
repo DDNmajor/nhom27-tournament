@@ -50,13 +50,13 @@ export function countEntries(entries: Entry[]): EntryCounts {
   };
 }
 
-// Owner: Dũng (đăng ký, duyệt, check-in: việc #14).
-// Phần đọc đã xong để Lợi làm tab Người chơi và Hòa lấy người vào nhánh ngay.
-// TODO(Dũng): register(tournamentId, user, dto) – chỉ khi giải đang 'registration', còn chỗ,
+// Owner: Lợi (đăng ký, duyệt, check-in: việc #14).
+// Phần đọc đã xong để Khánh làm tab Người chơi và Dũng lấy người vào nhánh ngay.
+// TODO(Lợi): register(tournamentId, user, dto) – chỉ khi giải đang 'registration', còn chỗ,
 //   chưa đăng ký (trùng → 409); requireApproval ? Pending : Approved.
-// TODO(Dũng): withdraw(tournamentId, user) – chỉ trước khi giải bắt đầu.
-// TODO(Dũng): checkIn(tournamentId, user) – chỉ khi giải đang 'check_in' và lượt đã duyệt.
-// TODO(Dũng): update(entryId, dto) cho ban tổ chức – {status?, seed?, checkedIn?}.
+// TODO(Lợi): withdraw(tournamentId, user) – chỉ trước khi giải bắt đầu.
+// TODO(Lợi): checkIn(tournamentId, user) – chỉ khi giải đang 'check_in' và lượt đã duyệt.
+// TODO(Lợi): update(entryId, dto) cho ban tổ chức – {status?, seed?, checkedIn?}.
 // Ghi xong thì phát RealtimeEvent.EntriesUpdated (xem docs/realtime.md).
 @Injectable()
 export class EntriesService {
@@ -81,7 +81,7 @@ export class EntriesService {
 
   /**
    * Người sẽ vào nhánh khi bắt đầu giải (đã duyệt + đã check-in), đã sắp theo hạt giống.
-   * Hòa dùng hàm này ở việc #15 (POST /tournaments/:id/bracket).
+   * Dũng dùng hàm này ở việc #15 (POST /tournaments/:id/bracket).
    */
   async findEligibleForBracket(tournamentId: number): Promise<Entry[]> {
     const entries = await this.findByTournament(tournamentId);

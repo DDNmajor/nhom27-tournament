@@ -163,7 +163,7 @@ export interface EntryListResponse {
   items: EntryView[];
 }
 
-// ---------- Giải của tôi: GET /me/tournaments (Dũng làm API, chưa chạy) ----------
+// ---------- Giải của tôi: GET /me/tournaments (Lợi làm API, chưa chạy) ----------
 // Bản gốc: server/src/modules/entries/entry.types.ts. Khác hồ sơ công khai: có lượt bị loại,
 // trạng thái check-in và giải nháp mình tổ chức.
 

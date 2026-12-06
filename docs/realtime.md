@@ -9,12 +9,12 @@ Sự kiện chỉ báo **"có thay đổi"**. Client nhận xong thì gọi lạ
 
 ## Sự kiện server → client
 
-| Sự kiện              | Hằng số                           | Dữ liệu                    | Khi nào                                    | Ai phát     |
-| -------------------- | --------------------------------- | -------------------------- | ------------------------------------------ | ----------- |
-| `tournament.updated` | `RealtimeEvent.TournamentUpdated` | `{ tournamentId, status }` | Sửa thông tin hoặc đổi trạng thái giải     | Dũng (#9)   |
-| `entries.updated`    | `RealtimeEvent.EntriesUpdated`    | `{ tournamentId }`         | Đăng ký, hủy, duyệt / loại, check-in       | Dũng (#14)  |
-| `bracket.updated`    | `RealtimeEvent.BracketUpdated`    | `{ tournamentId }`         | Sinh hoặc xóa nhánh                        | Hòa (#15)   |
-| `match.updated`      | `RealtimeEvent.MatchUpdated`      | `{ matchId, status }`      | Báo tỉ số, có kết quả, ban tổ chức phân xử | Khánh (#16) |
+| Sự kiện              | Hằng số                           | Dữ liệu                    | Khi nào                                    | Ai phát    |
+| -------------------- | --------------------------------- | -------------------------- | ------------------------------------------ | ---------- |
+| `tournament.updated` | `RealtimeEvent.TournamentUpdated` | `{ tournamentId, status }` | Sửa thông tin hoặc đổi trạng thái giải     | Lợi (#9)   |
+| `entries.updated`    | `RealtimeEvent.EntriesUpdated`    | `{ tournamentId }`         | Đăng ký, hủy, duyệt / loại, check-in       | Lợi (#14)  |
+| `bracket.updated`    | `RealtimeEvent.BracketUpdated`    | `{ tournamentId }`         | Sinh hoặc xóa nhánh                        | Dũng (#15) |
+| `match.updated`      | `RealtimeEvent.MatchUpdated`      | `{ matchId, status }`      | Báo tỉ số, có kết quả, ban tổ chức phân xử | Hòa (#16)  |
 
 ## Phát ở server
 

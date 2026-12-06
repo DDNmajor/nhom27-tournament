@@ -17,7 +17,7 @@ import type { AuthRequest } from '../auth/guards/jwt-auth.guard';
 import { Tournament } from './tournament.entity';
 
 // Owner: Huy. Quyền quản lý một giải nằm DUY NHẤT ở đây.
-// TODO(Dũng, P1): thêm trợ lý ban tổ chức (bảng tournament_staff) vào canManageTournament.
+// TODO(Lợi, P1): thêm trợ lý ban tổ chức (bảng tournament_staff) vào canManageTournament.
 
 /** Ban tổ chức của giải hoặc quản trị thì được quản lý giải. */
 export function canManageTournament(
