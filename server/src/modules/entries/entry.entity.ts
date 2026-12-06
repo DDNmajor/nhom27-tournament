@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
   Unique,
@@ -22,10 +23,18 @@ export class Entry {
   @PrimaryGeneratedColumn()
   id: number;
 
+  @Column({ type: 'int' })
+  tournamentId: number;
+
   @ManyToOne(() => Tournament, { onDelete: 'CASCADE', nullable: false })
+  @JoinColumn({ name: 'tournamentId' })
   tournament: Tournament;
 
+  @Column({ type: 'int' })
+  userId: number;
+
   @ManyToOne(() => User, { onDelete: 'CASCADE', nullable: false })
+  @JoinColumn({ name: 'userId' })
   user: User;
 
   @Column({ type: 'enum', enum: EntryStatus, default: EntryStatus.Pending })

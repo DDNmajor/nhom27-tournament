@@ -42,6 +42,10 @@ Viết ngắn, nói làm gì, có thể có tiền tố:
 - Server: logic nằm trong service, controller chỉ nhận và trả HTTP. Dữ liệu vào luôn đi qua DTO có `class-validator`.
 - Đổi API thì cập nhật decorator Swagger và `client/src/api/types.ts`, rồi báo người làm giao diện liên quan.
 - Không commit `.env`, mật khẩu hay khóa bí mật.
+- Giao diện: dùng thành phần trong `client/src/components/ui` (xem `/dev/ui`) thay vì tự viết lại nút, ô nhập.
+  Cần thêm thành phần mới thì thêm vào đó để cả nhóm dùng chung.
+- Làm xong một màn hình thì xóa `<TodoScreen>` và dòng `TODO` của mình trong file đó.
+- Đổi entity thì sửa `server/src/seed/seed.ts` cho khớp và chạy lại `npm run db:seed`.
 
 ## Xong một việc nghĩa là
 

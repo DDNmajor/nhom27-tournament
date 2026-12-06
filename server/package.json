@@ -6,6 +6,7 @@
     "dev": "nest start --watch",
     "build": "nest build",
     "start": "node dist/main",
+    "seed": "tsc -p tsconfig.build.json --outDir dist-seed && node dist-seed/seed/seed.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js",
     "test:watch": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --watch",

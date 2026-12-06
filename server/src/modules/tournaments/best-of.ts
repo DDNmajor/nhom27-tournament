@@ -51,6 +51,22 @@ export function invalidOverrideKeys(
 }
 
 /**
+ * Số ván của một trận nhánh loại trực tiếp ở vòng `round` (1 = vòng đầu, `totalRounds` = chung kết).
+ * Bán kết = vòng áp chót. Nhánh 2 người chỉ có chung kết.
+ * Nhánh thắng/thua (P1) cần hàm riêng cho winnersFinal / losersFinal / grandFinal.
+ */
+export function singleEliminationBestOf(
+  round: number,
+  totalRounds: number,
+  tournament: { bestOf: BestOf; bestOfOverrides: BestOfOverrides | null },
+): BestOf {
+  const overrides = tournament.bestOfOverrides ?? {};
+  if (round === totalRounds) return overrides.final ?? tournament.bestOf;
+  if (round === totalRounds - 1) return overrides.semiFinal ?? tournament.bestOf;
+  return tournament.bestOf;
+}
+
+/**
  * Tỉ số hợp lệ của một trận BoN: người thắng thắng đúng ceil(N/2) ván,
  * người thua ít hơn số đó. Ví dụ Bo3: 2-0, 2-1 hợp lệ; 3-1, 1-1 không hợp lệ.
  */

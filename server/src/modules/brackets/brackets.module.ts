@@ -1,10 +1,15 @@
 import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { MatchesModule } from '../matches/matches.module';
+import { Tournament } from '../tournaments/tournament.entity';
+import { BracketsController } from './brackets.controller';
+import { BracketsService } from './brackets.service';
 
-// Owner: Hòa.
-// TODO: BracketsService.generate(tournamentId): lấy entry đã check-in,
-// gọi bracket.generator.ts, lưu Match; POST /tournaments/:id/bracket.
+// Owner: Hòa. Dạng dữ liệu trả về: bracket.types.ts (thống nhất với Khánh, Lợi).
 @Module({
-  imports: [MatchesModule],
+  imports: [MatchesModule, TypeOrmModule.forFeature([Tournament])],
+  controllers: [BracketsController],
+  providers: [BracketsService],
+  exports: [BracketsService],
 })
 export class BracketsModule {}

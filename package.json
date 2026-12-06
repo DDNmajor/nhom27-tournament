@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "db:up": "docker compose up -d mysql",
     "db:down": "docker compose down",
-    "db:reset": "docker compose down -v && docker compose up -d mysql"
+    "db:reset": "docker compose down -v && docker compose up -d mysql",
+    "db:seed": "npm run seed -w server"
   },
   "engines": {
     "node": ">=24"

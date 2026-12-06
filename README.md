@@ -37,7 +37,10 @@ Mở:
 - API: http://localhost:4000/api
 - Tài liệu API (Swagger): http://localhost:4000/api/docs
 
-Trang chủ hiện "server ok, database up" là cài đúng.
+Trang chủ hiện "Server và CSDL: đang chạy" là cài đúng.
+
+Lần đầu (và mỗi khi muốn làm lại dữ liệu), mở thêm một cửa sổ và chạy `npm run db:seed` để có
+giải và tài khoản mẫu (xem mục Phần dùng chung đã có).
 
 ## Lệnh hay dùng (chạy ở thư mục gốc)
 
@@ -46,6 +49,7 @@ Trang chủ hiện "server ok, database up" là cài đúng.
 | `npm run dev`                       | Chạy cả server và client, tự tải lại khi sửa code |
 | `npm run db:up` / `npm run db:down` | Bật / tắt MySQL trong Docker                      |
 | `npm run db:reset`                  | Xóa sạch dữ liệu MySQL và tạo lại                 |
+| `npm run db:seed`                   | Xóa dữ liệu trong bảng, nạp giải và tài khoản mẫu |
 | `npm test`                          | Chạy unit test của server                         |
 | `npm run typecheck`                 | Kiểm tra kiểu TypeScript cả hai phía              |
 | `npm run format`                    | Định dạng code bằng Prettier                      |
@@ -56,8 +60,9 @@ Trang chủ hiện "server ok, database up" là cài đúng.
 ```text
 client/src/
   api/          client.ts (hàm gọi API, tự gắn token), types.ts (kiểu dữ liệu)
-  lib/          socket.ts (kết nối realtime, hook useTournamentRoom)
-  components/   thành phần dùng chung (Layout...)
+  lib/          useApi.ts (gọi API trong component), labels.ts (chữ tiếng Việt cho trạng thái),
+                socket.ts (kết nối realtime, hook useTournamentRoom)
+  components/   Layout, ui/ (nút, ô nhập, thẻ, nhãn, thông báo… dùng chung)
   pages/        trang chung (trang chủ, 404)
   features/     mỗi khối một thư mục: auth, tournaments, bracket, matches
 server/src/
@@ -66,10 +71,51 @@ server/src/
   common/       DTO / tiện ích dùng chung (phân trang)
   modules/      mỗi khối một module: auth, users, tournaments, entries,
                 brackets, matches, realtime, health
+  seed/         dữ liệu mẫu cho npm run db:seed
 ```
 
 `modules/tournaments` là module mẫu đầy đủ (entity → dto → service → controller).
 Các module khác làm theo cùng cấu trúc. Mỗi file có ghi chú `Owner:` và `TODO` cho người phụ trách.
+
+## Phần dùng chung đã có
+
+Đã làm sẵn để mọi người làm song song, không phải chờ nhau.
+
+**Dữ liệu mẫu** (`npm run db:seed`, chỉ chạy với CSDL trên máy mình). Mật khẩu mọi tài khoản mẫu:
+`123456`.
+
+| Tài khoản                         | Vai trò                                      |
+| --------------------------------- | -------------------------------------------- |
+| `admin@demo.test`                 | Quản trị                                     |
+| `btc@demo.test`                   | Ban tổ chức của 5 giải Weekly #1 đến #5      |
+| `p01@demo.test` … `p16@demo.test` | Người chơi (p01 có thêm một giải nháp riêng) |
+
+Các giải mẫu có đủ trạng thái: đang đăng ký (có người chờ duyệt), đang check-in, đang đấu (có trận
+chờ xác nhận và trận tranh chấp), có bye, đã kết thúc.
+
+**Đăng nhập và phân quyền ở server** (`server/src/modules/auth`):
+
+```ts
+@Auth()                 // cần đăng nhập
+@Auth('admin')          // chỉ quản trị
+@OptionalAuth()         // không bắt buộc; có token thì vẫn biết ai đang xem
+@ManageTournament()     // chỉ ban tổ chức của giải :id (hoặc quản trị)
+update(@CurrentUser() user: AuthUser) {}  // nhớ viết: import type { AuthUser }
+```
+
+**Phía giao diện:**
+
+- `const { user } = useAuth()` lấy người đang đăng nhập. Route cần đăng nhập đặt trong
+  `<RequireAuth>` ở `App.tsx`.
+- `const { data, error, loading, reload } = useApi<Kieu>('/duong-dan')` để gọi API trong component.
+- Trang con của `/tournaments/:id` lấy giải bằng `useTournament()`.
+- Đủ 16 màn hình đã có đường dẫn. Màn hình chưa làm hiện khung vàng ghi người phụ trách và việc
+  cần làm.
+- http://localhost:5173/dev/ui: mẫu các thành phần giao diện dùng chung.
+- http://localhost:5173/dev/bracket: nhánh đấu vẽ từ dữ liệu giả, không cần server.
+
+**Nhánh đấu:** dạng dữ liệu và quy ước ở [docs/bracket.md](docs/bracket.md). API
+`GET /api/tournaments/:id/bracket` đã chạy với dữ liệu mẫu.
 
 ## Cơ sở dữ liệu (bản nháp)
 

@@ -13,3 +13,4 @@ Thumbs.db
 .claude/
 uploads/
 *.tsbuildinfo
+dist-seed/

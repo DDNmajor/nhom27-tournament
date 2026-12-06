@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Paginated, PaginationQueryDto } from '../../common/pagination.dto';
+import type { AuthUser } from '../auth/auth-user';
 import { CreateTournamentDto } from './dto/create-tournament.dto';
 import { type BestOfOverrides, compactOverrides, invalidOverrideKeys } from './best-of';
 import { Tournament, TournamentFormat } from './tournament.entity';
@@ -27,11 +28,10 @@ export class TournamentsService {
     return tournament;
   }
 
-  create(dto: CreateTournamentDto): Promise<Tournament> {
-    // TODO(Dũng): gán organizer = người đang đăng nhập khi đã có JwtAuthGuard.
+  create(dto: CreateTournamentDto, organizer: AuthUser): Promise<Tournament> {
     const format = dto.format ?? TournamentFormat.SingleElimination;
     const bestOfOverrides = normalizeOverrides(format, dto.bestOfOverrides);
-    return this.repo.save(this.repo.create({ ...dto, bestOfOverrides }));
+    return this.repo.save(this.repo.create({ ...dto, bestOfOverrides, organizerId: organizer.id }));
   }
 }
 

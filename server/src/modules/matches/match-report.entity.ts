@@ -1,4 +1,11 @@
-import { Column, CreateDateColumn, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { User } from '../users/user.entity';
 import { Match } from './match.entity';
 
@@ -8,10 +15,18 @@ export class MatchReport {
   @PrimaryGeneratedColumn()
   id: number;
 
+  @Column({ type: 'int' })
+  matchId: number;
+
   @ManyToOne(() => Match, { onDelete: 'CASCADE', nullable: false })
+  @JoinColumn({ name: 'matchId' })
   match: Match;
 
+  @Column({ type: 'int' })
+  reporterId: number;
+
   @ManyToOne(() => User, { onDelete: 'CASCADE', nullable: false })
+  @JoinColumn({ name: 'reporterId' })
   reporter: User;
 
   @Column()

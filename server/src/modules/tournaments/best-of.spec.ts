@@ -3,6 +3,7 @@ import {
   compactOverrides,
   invalidOverrideKeys,
   isValidScore,
+  singleEliminationBestOf,
 } from './best-of';
 import { TournamentFormat } from './tournament.entity';
 
@@ -74,5 +75,23 @@ describe('compactOverrides', () => {
     expect(compactOverrides({ semiFinal: undefined })).toBeNull();
     expect(compactOverrides({})).toBeNull();
     expect(compactOverrides(null)).toBeNull();
+  });
+});
+
+describe('singleEliminationBestOf', () => {
+  const t = { bestOf: 3 as const, bestOfOverrides: { semiFinal: 5 as const, final: 7 as const } };
+
+  it('nhánh 8 người (3 vòng): vòng 1 Bo3, bán kết Bo5, chung kết Bo7', () => {
+    expect([1, 2, 3].map((r) => singleEliminationBestOf(r, 3, t))).toEqual([3, 5, 7]);
+  });
+
+  it('không chỉnh riêng thì mọi vòng như nhau', () => {
+    const plain = { bestOf: 1 as const, bestOfOverrides: null };
+    expect([1, 2, 3].map((r) => singleEliminationBestOf(r, 3, plain))).toEqual([1, 1, 1]);
+  });
+
+  it('chỉ chỉnh chung kết: bán kết dùng mức chung', () => {
+    const finalOnly = { bestOf: 3 as const, bestOfOverrides: { final: 5 as const } };
+    expect([1, 2].map((r) => singleEliminationBestOf(r, 2, finalOnly))).toEqual([3, 5]);
   });
 });

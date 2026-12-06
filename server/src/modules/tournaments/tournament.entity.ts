@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
@@ -73,8 +74,15 @@ export class Tournament {
   @Column({ type: 'datetime', nullable: true })
   startsAt: Date | null;
 
-  /** TODO(Huy/Dũng): bắt buộc khi đã có đăng nhập; tạm cho null để test API. */
+  /**
+   * Người tạo giải = ban tổ chức của giải. API tạo giải luôn gán; null chỉ còn ở giải tạo
+   * trước khi có đăng nhập (khi đó chỉ quản trị sửa được). Kiểm tra quyền: tournament-access.ts.
+   */
+  @Column({ type: 'int', nullable: true })
+  organizerId: number | null;
+
   @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'organizerId' })
   organizer: User | null;
 
   @CreateDateColumn()
