@@ -1,22 +1,111 @@
-import { Link } from 'react-router-dom';
-import type { Paginated, Tournament } from '../../api/types';
-import { Alert, Badge, ButtonLink, EmptyState, Loading, PageHeader } from '../../components/ui';
-import { formatLabel, tournamentStatusLabel, tournamentStatusTone } from '../../lib/labels';
+import { useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import type { Paginated, Tournament, TournamentFormat, TournamentStatus } from '../../api/types';
+import {
+  Alert,
+  Badge,
+  Button,
+  ButtonLink,
+  Card,
+  EmptyState,
+  Loading,
+  PageHeader,
+  SelectField,
+  TextField,
+} from '../../components/ui';
+import {
+  bestOfLabel,
+  formatDateTime,
+  formatLabel,
+  tournamentStatusLabel,
+  tournamentStatusTone,
+} from '../../lib/labels';
 import { useApi } from '../../lib/useApi';
 import { useAuth } from '../auth/AuthContext';
+import './TournamentListPage.css';
 
 // Owner: Khánh (giao diện, việc #13) + Lợi (API tìm và lọc, việc #9).
-// Mẫu cho cả nhóm: gọi API bằng useApi, xử lý đang tải / lỗi / rỗng bằng components/ui.
-// TODO(Khánh): ô tìm theo tên; lọc theo game, trạng thái, thể thức (?q=&game=&status=&format=);
-// phân trang; hiển thị dạng thẻ có ảnh bìa.
+// TODO: nối ?q=&game=&status=&format= khi Lợi đẩy API lọc lên server.
+
+const PAGE_SIZE = 9;
+
+const PUBLIC_STATUSES: { value: '' | TournamentStatus; label: string }[] = [
+  { value: '', label: 'Tất cả' },
+  { value: 'registration', label: tournamentStatusLabel.registration },
+  { value: 'check_in', label: tournamentStatusLabel.check_in },
+  { value: 'ongoing', label: tournamentStatusLabel.ongoing },
+  { value: 'finished', label: tournamentStatusLabel.finished },
+];
+
+const FORMAT_OPTIONS = [
+  { value: '', label: 'Tất cả thể thức' },
+  { value: 'single_elimination', label: formatLabel.single_elimination },
+  { value: 'double_elimination', label: formatLabel.double_elimination },
+  { value: 'round_robin', label: formatLabel.round_robin },
+];
+
 export default function TournamentListPage() {
   const { user } = useAuth();
-  const { data, error, loading } = useApi<Paginated<Tournament>>('/tournaments');
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const q = searchParams.get('q') ?? '';
+  const game = searchParams.get('game') ?? '';
+  const status = (searchParams.get('status') ?? '') as '' | TournamentStatus;
+  const format = (searchParams.get('format') ?? '') as '' | TournamentFormat;
+  const rawPage = Number(searchParams.get('page') ?? '1');
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+
+  // Tạm lọc phía client trong lúc chờ API tìm/lọc của Lợi.
+  const { data, error, loading } = useApi<Paginated<Tournament>>('/tournaments?page=1&limit=100');
+
+  const updateParam = (key: string, value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value.trim()) next.set(key, value);
+    else next.delete(key);
+    if (key !== 'page') next.delete('page');
+    setSearchParams(next, { replace: true });
+  };
+
+  const resetFilters = () => {
+    setSearchParams({}, { replace: true });
+  };
+
+  const publicTournaments = useMemo(
+    () => (data?.items ?? []).filter((t) => t.status !== 'draft'),
+    [data],
+  );
+
+  const gameOptions = useMemo(() => {
+    const games = Array.from(new Set(publicTournaments.map((t) => t.game))).sort((a, b) =>
+      a.localeCompare(b, 'vi'),
+    );
+    return [{ value: '', label: 'Tất cả tựa game' }, ...games.map((g) => ({ value: g, label: g }))];
+  }, [publicTournaments]);
+
+  const filtered = useMemo(() => {
+    const keyword = q.trim().toLowerCase();
+    return publicTournaments.filter((t) => {
+      if (status && t.status !== status) return false;
+      if (format && t.format !== format) return false;
+      if (game && t.game !== game) return false;
+      if (keyword) {
+        const matchName = t.name.toLowerCase().includes(keyword);
+        const matchGame = t.game.toLowerCase().includes(keyword);
+        if (!matchName && !matchGame) return false;
+      }
+      return true;
+    });
+  }, [publicTournaments, q, game, status, format]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const hasFilters = Boolean(q.trim() || game || status || format);
 
   return (
-    <section>
+    <section className="tl-page">
       <PageHeader
-        title="Giải đấu"
+        title="Danh sách giải đấu"
         actions={
           user && (
             <ButtonLink to="/tournaments/new" variant="primary">
@@ -25,40 +114,191 @@ export default function TournamentListPage() {
           )
         }
       />
+
+      <Card className="tl-toolbar">
+        <div className="tl-filters-grid">
+          <TextField
+            label="Tìm kiếm"
+            type="search"
+            placeholder="Tìm theo tên giải hoặc game…"
+            value={q}
+            onChange={(e) => updateParam('q', e.target.value)}
+          />
+          <SelectField
+            label="Tựa game"
+            value={game}
+            options={gameOptions}
+            onChange={(e) => updateParam('game', e.target.value)}
+          />
+          <SelectField
+            label="Thể thức"
+            value={format}
+            options={FORMAT_OPTIONS}
+            onChange={(e) => updateParam('format', e.target.value)}
+          />
+        </div>
+
+        <div className="tl-status-row">
+          <div className="tl-pills" role="group" aria-label="Lọc theo trạng thái giải">
+            {PUBLIC_STATUSES.map((item) => {
+              const active = status === item.value;
+              return (
+                <Button
+                  key={item.value || 'all'}
+                  size="sm"
+                  variant={active ? 'primary' : 'secondary'}
+                  className="tl-pill"
+                  aria-pressed={active}
+                  onClick={() => updateParam('status', item.value)}
+                >
+                  {item.label}
+                </Button>
+              );
+            })}
+          </div>
+
+          <div className="tl-meta-actions">
+            {data && (
+              <span>
+                <strong>{filtered.length}</strong> / {publicTournaments.length} giải
+              </span>
+            )}
+            {hasFilters && (
+              <Button size="sm" variant="ghost" onClick={resetFilters}>
+                Xóa bộ lọc
+              </Button>
+            )}
+          </div>
+        </div>
+      </Card>
+
       {loading && !data && <Loading />}
-      {error && <Alert tone="error">{error}</Alert>}
+      {error && (
+        <Alert tone="error" title="Không tải được danh sách giải">
+          {error}
+        </Alert>
+      )}
+
       {data &&
-        (data.items.length === 0 ? (
+        (publicTournaments.length === 0 ? (
           <EmptyState title="Chưa có giải nào">
             Chạy <code>npm run db:seed</code> để có giải mẫu.
           </EmptyState>
+        ) : filtered.length === 0 ? (
+          <EmptyState title="Không tìm thấy giải phù hợp">
+            <p>Thử từ khóa khác hoặc bỏ bớt bộ lọc.</p>
+            <Button size="sm" variant="secondary" onClick={resetFilters}>
+              Xóa bộ lọc
+            </Button>
+          </EmptyState>
         ) : (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Tên giải</th>
-                <th>Game</th>
-                <th>Thể thức</th>
-                <th>Trạng thái</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((t) => (
-                <tr key={t.id}>
-                  <td>
-                    <Link to={`/tournaments/${t.id}`}>{t.name}</Link>
-                  </td>
-                  <td>{t.game}</td>
-                  <td>{formatLabel[t.format]}</td>
-                  <td>
-                    <Badge tone={tournamentStatusTone[t.status]}>
-                      {tournamentStatusLabel[t.status]}
-                    </Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <>
+            <div className="tl-grid">
+              {pageItems.map((t) => {
+                const tone = tournamentStatusTone[t.status];
+                const detailLink =
+                  t.status === 'finished' ? `/tournaments/${t.id}/results` : `/tournaments/${t.id}`;
+                return (
+                  <article key={t.id} className="tl-card">
+                    <Link
+                      to={`/tournaments/${t.id}`}
+                      className="tl-cover"
+                      data-tone={tone}
+                      aria-label={`Mở giải ${t.name}`}
+                    >
+                      {t.coverUrl ? (
+                        <img
+                          src={t.coverUrl}
+                          alt={t.name}
+                          className="tl-cover-img"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="tl-cover-fallback">
+                          <span className="tl-cover-monogram">{t.game}</span>
+                        </div>
+                      )}
+                      <div className="tl-cover-scrim" />
+                      <div className="tl-cover-top">
+                        <span className="tl-game-chip" title={t.game}>
+                          {t.game}
+                        </span>
+                        <span className="tl-status-wrap">
+                          <Badge tone={tone}>{tournamentStatusLabel[t.status]}</Badge>
+                        </span>
+                      </div>
+                    </Link>
+
+                    <div className="tl-card-body">
+                      <h2 className="tl-card-title">
+                        <Link to={`/tournaments/${t.id}`}>{t.name}</Link>
+                      </h2>
+
+                      <div className="tl-chips">
+                        <span className="tl-chip">{formatLabel[t.format]}</span>
+                        <span className="tl-chip">{bestOfLabel(t.bestOf)}</span>
+                        {t.requireApproval && <span className="tl-chip">Cần duyệt</span>}
+                      </div>
+
+                      <div className="tl-info-list">
+                        <div className="tl-info-item">
+                          <span>Bắt đầu</span>
+                          <span className="tl-info-value">{formatDateTime(t.startsAt)}</span>
+                        </div>
+                        {t.registrationEndsAt && t.status === 'registration' && (
+                          <div className="tl-info-item">
+                            <span>Hạn đăng ký</span>
+                            <span className="tl-info-value">
+                              {formatDateTime(t.registrationEndsAt)}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="tl-stage-bar" aria-hidden="true">
+                        <div className="tl-stage-fill" data-status={t.status} />
+                      </div>
+
+                      <div className="tl-card-footer">
+                        <span className="tl-slots">
+                          Tối đa <strong>{t.maxParticipants}</strong> người
+                        </span>
+                        <ButtonLink to={detailLink} variant="ghost" size="sm">
+                          {t.status === 'finished' ? 'Kết quả' : 'Xem giải'}
+                        </ButtonLink>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {totalPages > 1 && (
+              <nav className="tl-pagination" aria-label="Phân trang giải đấu">
+                <span className="tl-page-info">
+                  Trang {currentPage} / {totalPages}
+                </span>
+                <div className="row">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={currentPage <= 1}
+                    onClick={() => updateParam('page', String(currentPage - 1))}
+                  >
+                    Trang trước
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={currentPage >= totalPages}
+                    onClick={() => updateParam('page', String(currentPage + 1))}
+                  >
+                    Trang sau
+                  </Button>
+                </div>
+              </nav>
+            )}
+          </>
         ))}
     </section>
   );

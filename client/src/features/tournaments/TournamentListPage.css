@@ -1,0 +1,397 @@
+/* Trang danh sách giải đấu. Owner: Khánh. */
+
+.tl-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.tl-page .page-header {
+  padding-left: 14px;
+  border-left: 4px solid var(--accent);
+}
+
+.tl-page .page-header h1 {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 900;
+}
+
+.tl-page .card,
+.tl-page .btn,
+.tl-page .input,
+.tl-page .alert,
+.tl-page .empty {
+  border-radius: 2px;
+}
+
+.tl-page .badge {
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+/* ---------- Thanh tìm kiếm & bộ lọc ---------- */
+
+.tl-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-color: var(--border-strong);
+  border-left: 3px solid var(--border-strong);
+}
+
+.tl-filters-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) minmax(160px, 1fr) minmax(170px, 1fr);
+  gap: 12px;
+  align-items: end;
+}
+
+.tl-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.tl-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tl-pill {
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.tl-meta-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Lưới thẻ giải đấu ---------- */
+
+.tl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 18px;
+}
+
+.tl-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  overflow: hidden;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+  transition:
+    border-color 0.14s ease,
+    transform 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.tl-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- Ảnh bìa 16:9 ---------- */
+
+.tl-cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--surface-2);
+  overflow: hidden;
+  border-bottom: 2px solid var(--tl-cover-accent, var(--border-strong));
+}
+
+.tl-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tl-cover-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background: linear-gradient(
+    130deg,
+    var(--bg) 0%,
+    var(--surface-2) 55%,
+    color-mix(in srgb, var(--tl-cover-accent, var(--accent)) 32%, var(--surface-2)) 100%
+  );
+}
+
+.tl-cover-fallback::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.032) 0,
+    rgba(255, 255, 255, 0.032) 2px,
+    transparent 2px,
+    transparent 12px
+  );
+  pointer-events: none;
+}
+
+.tl-cover-monogram {
+  position: relative;
+  z-index: 1;
+  font-size: 1.3rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--text) 85%, transparent);
+  text-align: center;
+  padding: 0 16px;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+}
+
+.tl-cover[data-tone='info'] {
+  --tl-cover-accent: var(--info);
+}
+
+.tl-cover[data-tone='warning'] {
+  --tl-cover-accent: var(--warning);
+}
+
+.tl-cover[data-tone='success'] {
+  --tl-cover-accent: var(--success);
+}
+
+.tl-cover[data-tone='neutral'] {
+  --tl-cover-accent: var(--muted);
+}
+
+.tl-cover-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(15, 17, 21, 0.45) 0%,
+    rgba(15, 17, 21, 0.08) 45%,
+    rgba(15, 17, 21, 0.72) 100%
+  );
+  pointer-events: none;
+}
+
+.tl-cover-top {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 2;
+}
+
+.tl-game-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 56%;
+  padding: 3px 9px;
+  border-radius: 2px;
+  background: rgba(15, 17, 21, 0.86);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tl-status-wrap {
+  background: rgba(15, 17, 21, 0.88);
+  border-radius: 2px;
+}
+
+/* ---------- Nội dung thẻ ---------- */
+
+.tl-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  flex: 1;
+}
+
+.tl-card-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+
+.tl-card-title a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.tl-card-title a:hover {
+  color: var(--accent);
+}
+
+.tl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tl-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 2px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tl-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.tl-info-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tl-info-value {
+  color: var(--text);
+  font-family: ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.83rem;
+}
+
+.tl-stage-bar {
+  height: 3px;
+  border-radius: 0;
+  background: var(--surface-2);
+  overflow: hidden;
+  margin-top: auto;
+}
+
+.tl-stage-fill {
+  height: 100%;
+  border-radius: 0;
+  background: var(--accent);
+}
+
+.tl-stage-fill[data-status='registration'] {
+  width: 35%;
+  background: var(--info);
+}
+
+.tl-stage-fill[data-status='check_in'] {
+  width: 65%;
+  background: var(--warning);
+}
+
+.tl-stage-fill[data-status='ongoing'] {
+  width: 85%;
+  background: var(--success);
+}
+
+.tl-stage-fill[data-status='finished'] {
+  width: 100%;
+  background: var(--border-strong);
+}
+
+.tl-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.tl-slots {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-slots strong {
+  color: var(--text);
+}
+
+.tl-card-footer .btn {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* ---------- Phân trang ---------- */
+
+.tl-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 2px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.tl-page-info {
+  font-size: 0.85rem;
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+  .tl-filters-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tl-meta-actions {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+}
