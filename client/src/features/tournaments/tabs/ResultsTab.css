@@ -1,0 +1,302 @@
+/* Tab Kết quả. Owner: Khánh. */
+
+.rt-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.rt-section .card,
+.rt-section .btn,
+.rt-section .alert,
+.rt-section .empty {
+  border-radius: 2px;
+}
+
+.rt-section .badge {
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+/* ---------- Bục vinh danh Top đầu ---------- */
+
+.rt-podium {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.rt-podium-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-top: 3px solid var(--rt-tier, var(--accent));
+  border-radius: 2px;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+  overflow: hidden;
+}
+
+.rt-podium-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--rt-tier, var(--accent)) 14%, transparent) 0%,
+    transparent 55%
+  );
+  pointer-events: none;
+}
+
+.rt-podium-card[data-rank='1'] {
+  --rt-tier: var(--warning);
+}
+
+.rt-podium-card[data-rank='2'] {
+  --rt-tier: var(--text);
+}
+
+.rt-podium-card[data-rank='3'] {
+  --rt-tier: var(--accent);
+}
+
+.rt-podium-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rt-rank-tag {
+  font-family: ui-monospace, Consolas, monospace;
+  font-weight: 900;
+  font-size: 0.92rem;
+  letter-spacing: 0.04em;
+  color: var(--rt-tier, var(--accent));
+  text-transform: uppercase;
+}
+
+.rt-tier-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.rt-podium-player {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.rt-avatar {
+  width: 36px;
+  height: 36px;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #fff;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.rt-avatar[data-hue='0'] {
+  background: color-mix(in srgb, var(--accent) 82%, #000);
+}
+
+.rt-avatar[data-hue='1'] {
+  background: color-mix(in srgb, var(--success) 75%, #000);
+}
+
+.rt-avatar[data-hue='2'] {
+  background: color-mix(in srgb, var(--warning) 75%, #000);
+}
+
+.rt-avatar[data-hue='3'] {
+  background: color-mix(in srgb, var(--danger) 75%, #000);
+}
+
+.rt-avatar[data-hue='4'] {
+  background: color-mix(in srgb, var(--accent) 55%, var(--danger));
+}
+
+.rt-player-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rt-player-link {
+  color: var(--text);
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rt-player-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.rt-player-sub {
+  font-size: 0.78rem;
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--muted);
+}
+
+.rt-podium-stats {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem;
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rt-podium-stats strong {
+  color: var(--text);
+}
+
+/* ---------- Bảng thứ hạng ---------- */
+
+.rt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-left: 12px;
+  border-left: 4px solid var(--accent);
+}
+
+.rt-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.rt-count {
+  font-size: 0.82rem;
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--muted);
+}
+
+.rt-table-card {
+  padding: 0;
+  overflow: hidden;
+  border-color: var(--border-strong);
+}
+
+.rt-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.rt-table {
+  min-width: 560px;
+}
+
+.rt-table thead th {
+  background: var(--surface-2);
+  padding: 11px 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.75rem;
+  font-weight: 800;
+  border-bottom: 2px solid var(--border-strong);
+}
+
+.rt-table tbody td {
+  padding: 12px 16px;
+  vertical-align: middle;
+}
+
+.rt-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.rt-table tbody tr:hover {
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+
+.rt-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  padding: 3px 8px;
+  border-radius: 2px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-weight: 800;
+  font-size: 0.82rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+}
+
+.rt-rank-badge[data-rank='1'] {
+  background: color-mix(in srgb, var(--warning) 18%, transparent);
+  border-color: color-mix(in srgb, var(--warning) 55%, transparent);
+  color: var(--warning);
+}
+
+.rt-rank-badge[data-rank='2'] {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  border-color: color-mix(in srgb, var(--text) 40%, transparent);
+  color: var(--text);
+}
+
+.rt-rank-badge[data-rank='3'] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--accent);
+}
+
+.rt-cell-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rt-mono {
+  font-family: ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.rt-record {
+  font-family: ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.rt-empty-action {
+  margin-top: 12px;
+}
