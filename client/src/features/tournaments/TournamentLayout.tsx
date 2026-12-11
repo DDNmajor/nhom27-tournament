@@ -1,8 +1,9 @@
 import { Outlet, useOutletContext, useParams } from 'react-router-dom';
 import type { Tournament } from '../../api/types';
-import { Alert, Badge, ButtonLink, Loading, PageHeader, Tabs } from '../../components/ui';
+import { Alert, Badge, ButtonLink, Loading, Tabs } from '../../components/ui';
 import {
   bestOfLabel,
+  formatDateTime,
   formatLabel,
   tournamentStatusLabel,
   tournamentStatusTone,
@@ -11,11 +12,11 @@ import { RealtimeEvent } from '../../lib/realtime-events';
 import { useTournamentRoom } from '../../lib/socket';
 import { useApi } from '../../lib/useApi';
 import { canManage, useAuth } from '../auth/AuthContext';
+import './TournamentLayout.css';
 
 // Owner: Khánh (việc #13). Khung chung của mọi trang /tournaments/:id/...:
-// đầu trang (tên, game, trạng thái) + tab. Trang con lấy dữ liệu giải bằng useTournament().
+// đầu trang (ảnh bìa, tên, game, trạng thái) + 4 tab. Trang con lấy dữ liệu giải bằng useTournament().
 // Thông tin giải tự tải lại khi server phát tournament.updated (server phát: Lợi #9, Huy #17).
-// TODO(Khánh): ảnh bìa ở đầu trang.
 
 export interface TournamentContext {
   tournament: Tournament;
@@ -45,31 +46,55 @@ export default function TournamentLayout() {
 
   const manage = canManage(user, tournament);
   const base = `/tournaments/${tournament.id}`;
+  const tone = tournamentStatusTone[tournament.status];
 
   return (
     <>
-      <PageHeader
-        title={tournament.name}
-        subtitle={
-          <>
-            <span>{tournament.game}</span>
-            <span>·</span>
-            <span>{formatLabel[tournament.format]}</span>
-            <span>·</span>
-            <span>{bestOfLabel(tournament.bestOf)}</span>
-            <Badge tone={tournamentStatusTone[tournament.status]}>
-              {tournamentStatusLabel[tournament.status]}
-            </Badge>
-          </>
-        }
-        actions={
-          manage && (
-            <ButtonLink to={`${base}/manage`} variant="primary">
-              Quản lý giải
-            </ButtonLink>
-          )
-        }
-      />
+      <header className="tlayout-hero" data-tone={tone}>
+        <div className="tlayout-hero-bg" />
+        {tournament.coverUrl && (
+          <img src={tournament.coverUrl} alt="" className="tlayout-cover-img" aria-hidden />
+        )}
+        <div className="tlayout-hero-scrim" />
+
+        <div className="tlayout-hero-inner">
+          <div className="tlayout-hero-main">
+            <div className="tlayout-badges">
+              <span className="tlayout-status-wrap">
+                <Badge tone={tone}>{tournamentStatusLabel[tournament.status]}</Badge>
+              </span>
+              <span className="tlayout-game-chip">{tournament.game}</span>
+            </div>
+
+            <h1 className="tlayout-title">{tournament.name}</h1>
+
+            <div className="tlayout-meta">
+              <span className="tlayout-meta-item">{formatLabel[tournament.format]}</span>
+              <span aria-hidden>·</span>
+              <span className="tlayout-meta-item">{bestOfLabel(tournament.bestOf)}</span>
+              <span aria-hidden>·</span>
+              <span className="tlayout-meta-item">Tối đa {tournament.maxParticipants} người</span>
+              {tournament.startsAt && (
+                <>
+                  <span aria-hidden>·</span>
+                  <span className="tlayout-meta-item">
+                    Bắt đầu {formatDateTime(tournament.startsAt)}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+
+          {manage && (
+            <div className="tlayout-actions">
+              <ButtonLink to={`${base}/manage`} variant="primary">
+                Quản lý giải
+              </ButtonLink>
+            </div>
+          )}
+        </div>
+      </header>
+
       <Tabs
         items={[
           { to: base, label: 'Tổng quan', end: true },

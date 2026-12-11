@@ -1,0 +1,122 @@
+/* Bố cục chung. Owner: Khánh. */
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-shell .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  border-bottom: 2px solid var(--border);
+  backdrop-filter: blur(10px);
+}
+
+.app-shell .site-header .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+.app-shell .brand-mark {
+  width: 28px;
+  height: 28px;
+  background: var(--accent);
+  color: var(--bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+
+.app-shell .site-header nav a:not(.brand) {
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.86rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 8px 4px;
+  border-bottom: 3px solid transparent;
+  transition:
+    color 0.14s ease,
+    border-color 0.14s ease;
+}
+
+.app-shell .site-header nav a:not(.brand):hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.app-shell .site-header nav a:not(.brand).active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.app-shell .btn,
+.app-shell .card,
+.app-shell .input,
+.app-shell .alert,
+.app-shell .empty {
+  border-radius: 2px;
+}
+
+.app-shell .badge {
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.app-shell .tabs {
+  gap: 6px;
+  box-shadow: inset 0 -2px 0 var(--border);
+}
+
+.app-shell .tab {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 11px 16px;
+  border-bottom-width: 3px;
+}
+
+.app-shell .tab.active {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+}
+
+.site-footer {
+  border-top: 2px solid var(--border);
+  background: var(--surface);
+  padding: 16px 0;
+  margin-top: 36px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.site-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}

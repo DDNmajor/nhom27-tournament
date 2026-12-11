@@ -1,0 +1,417 @@
+/* Trang chủ. Owner: Khánh. */
+
+.hp-page {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+/* ---------- Hero Spotlight ---------- */
+
+.hp-hero {
+  position: relative;
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--accent);
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--surface);
+  padding: 32px 34px;
+  min-height: 270px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%);
+}
+
+.hp-hero-bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    rgba(15, 17, 21, 0.96) 0%,
+    rgba(15, 17, 21, 0.78) 52%,
+    color-mix(in srgb, var(--accent) 26%, var(--surface-2)) 100%
+  );
+  pointer-events: none;
+}
+
+.hp-hero-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.028) 0,
+    rgba(255, 255, 255, 0.028) 2px,
+    transparent 2px,
+    transparent 14px
+  );
+}
+
+.hp-hero-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.hp-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(15, 17, 21, 0.92) 0%,
+    rgba(15, 17, 21, 0.7) 58%,
+    rgba(15, 17, 21, 0.35) 100%
+  );
+  pointer-events: none;
+}
+
+.hp-hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: 680px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hp-hero-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hp-game-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 2px;
+  background: rgba(15, 17, 21, 0.85);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.hp-hero-title {
+  margin: 0;
+  font-size: clamp(1.7rem, 3.1vw, 2.3rem);
+  font-weight: 900;
+  line-height: 1.15;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.hp-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  color: var(--muted);
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hp-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.hp-hero-actions .btn {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* ---------- Ô tìm kiếm nhanh ---------- */
+
+.hp-search-card {
+  padding: 14px 16px;
+  border-color: var(--border-strong);
+  border-left: 3px solid var(--border-strong);
+}
+
+.hp-search-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.hp-search-input {
+  flex: 1 1 280px;
+}
+
+.hp-search-form .btn {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+/* ---------- Thanh thống kê nhanh ---------- */
+
+.hp-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.hp-stat-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-top: 2px solid var(--accent);
+  border-radius: 2px;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+
+.hp-stat-value {
+  font-size: 1.75rem;
+  font-weight: 900;
+  line-height: 1;
+  font-family: ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.hp-stat-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.hp-stat-dot {
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
+.hp-stat-dot[data-tone='info'] {
+  background: var(--info);
+}
+
+.hp-stat-dot[data-tone='success'] {
+  background: var(--success);
+}
+
+.hp-stat-dot[data-tone='warning'] {
+  background: var(--warning);
+}
+
+/* ---------- Danh sách giải nổi bật ---------- */
+
+.hp-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-left: 12px;
+  border-left: 4px solid var(--accent);
+}
+
+.hp-section-head h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.hp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.hp-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  overflow: hidden;
+  transition:
+    border-color 0.14s ease,
+    transform 0.14s ease,
+    box-shadow 0.14s ease;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+}
+
+.hp-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.hp-card-cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--surface-2);
+  border-bottom: 2px solid var(--hp-accent, var(--border-strong));
+  overflow: hidden;
+}
+
+.hp-card-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hp-card-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background: linear-gradient(
+    130deg,
+    var(--bg) 0%,
+    var(--surface-2) 55%,
+    color-mix(in srgb, var(--hp-accent, var(--accent)) 32%, var(--surface-2)) 100%
+  );
+}
+
+.hp-card-fallback::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.032) 0,
+    rgba(255, 255, 255, 0.032) 2px,
+    transparent 2px,
+    transparent 12px
+  );
+}
+
+.hp-card-monogram {
+  position: relative;
+  z-index: 1;
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--text) 85%, transparent);
+  padding: 0 12px;
+  text-align: center;
+}
+
+.hp-card-cover[data-tone='info'] {
+  --hp-accent: var(--info);
+}
+
+.hp-card-cover[data-tone='warning'] {
+  --hp-accent: var(--warning);
+}
+
+.hp-card-cover[data-tone='success'] {
+  --hp-accent: var(--success);
+}
+
+.hp-card-cover[data-tone='neutral'] {
+  --hp-accent: var(--muted);
+}
+
+.hp-card-overlay {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.hp-status-backdrop {
+  background: rgba(15, 17, 21, 0.88);
+  border-radius: 2px;
+}
+
+.hp-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 16px;
+  flex: 1;
+}
+
+.hp-card-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+
+.hp-card-title a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.hp-card-title a:hover {
+  color: var(--accent);
+}
+
+.hp-card-meta {
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hp-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 0.83rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hp-card-footer strong {
+  color: var(--text);
+}
+
+/* ---------- Hộp dev ---------- */
+
+.hp-dev-card {
+  border-style: dashed;
+}
+
+@media (max-width: 720px) {
+  .hp-hero {
+    padding: 22px;
+  }
+
+  .hp-stats {
+    grid-template-columns: 1fr;
+  }
+}

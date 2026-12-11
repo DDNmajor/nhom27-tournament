@@ -1,0 +1,165 @@
+/* Khung trang giải đấu. Owner: Khánh. */
+
+.tlayout-hero {
+  position: relative;
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--tlayout-accent, var(--accent));
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--surface);
+  padding: 26px 28px;
+  margin-bottom: 18px;
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
+}
+
+.tlayout-hero-bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    rgba(15, 17, 21, 0.96) 0%,
+    rgba(15, 17, 21, 0.78) 54%,
+    color-mix(in srgb, var(--tlayout-accent, var(--accent)) 28%, var(--surface-2)) 100%
+  );
+  pointer-events: none;
+}
+
+.tlayout-hero-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.028) 0,
+    rgba(255, 255, 255, 0.028) 2px,
+    transparent 2px,
+    transparent 14px
+  );
+}
+
+.tlayout-hero[data-tone='info'] {
+  --tlayout-accent: var(--info);
+}
+
+.tlayout-hero[data-tone='warning'] {
+  --tlayout-accent: var(--warning);
+}
+
+.tlayout-hero[data-tone='success'] {
+  --tlayout-accent: var(--success);
+}
+
+.tlayout-hero[data-tone='neutral'] {
+  --tlayout-accent: var(--muted);
+}
+
+.tlayout-cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.32;
+  pointer-events: none;
+}
+
+.tlayout-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(15, 17, 21, 0.92) 0%,
+    rgba(15, 17, 21, 0.68) 60%,
+    rgba(15, 17, 21, 0.42) 100%
+  );
+  pointer-events: none;
+}
+
+.tlayout-hero-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.tlayout-hero-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 360px;
+}
+
+.tlayout-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tlayout-status-wrap {
+  background: rgba(15, 17, 21, 0.88);
+  border-radius: 2px;
+}
+
+.tlayout-game-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 2px;
+  background: rgba(15, 17, 21, 0.84);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.tlayout-title {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  font-weight: 900;
+  line-height: 1.18;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.tlayout-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tlayout-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tlayout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tlayout-actions .btn {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .tlayout-hero {
+    padding: 20px;
+  }
+}
