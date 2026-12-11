@@ -1,0 +1,228 @@
+/* Trang Giải của tôi. Owner: Khánh. */
+
+.mt-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.mt-page .page-header {
+  padding-left: 14px;
+  border-left: 4px solid var(--accent);
+}
+
+.mt-page .page-header h1 {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 900;
+}
+
+.mt-page .card,
+.mt-page .btn,
+.mt-page .alert,
+.mt-page .empty {
+  border-radius: 2px;
+}
+
+.mt-page .badge {
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+/* ---------- Thống kê nhanh ---------- */
+
+.mt-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mt-stat-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-top: 2px solid var(--accent);
+  border-radius: 2px;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+
+.mt-stat-value {
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+  font-family: ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.mt-stat-label {
+  margin-top: 5px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.mt-dot {
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
+.mt-dot[data-tone='info'] {
+  background: var(--info);
+}
+
+.mt-dot[data-tone='success'] {
+  background: var(--success);
+}
+
+.mt-dot[data-tone='warning'] {
+  background: var(--warning);
+}
+
+.mt-dot[data-tone='neutral'] {
+  background: var(--muted);
+}
+
+/* ---------- Bộ lọc xem ---------- */
+
+.mt-view-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.mt-view-btn {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* ---------- Các mục bảng ---------- */
+
+.mt-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-left: 12px;
+  border-left: 4px solid var(--accent);
+}
+
+.mt-section-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.mt-count {
+  font-size: 0.82rem;
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--muted);
+}
+
+.mt-table-card {
+  padding: 0;
+  overflow: hidden;
+  border-color: var(--border-strong);
+}
+
+.mt-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.mt-table {
+  min-width: 680px;
+}
+
+.mt-table thead th {
+  background: var(--surface-2);
+  padding: 11px 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.75rem;
+  font-weight: 800;
+  border-bottom: 2px solid var(--border-strong);
+}
+
+.mt-table tbody td {
+  padding: 12px 16px;
+  vertical-align: middle;
+}
+
+.mt-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.mt-table tbody tr:hover {
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+
+.mt-tname {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mt-tlink {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.mt-tlink:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.mt-sub {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.mt-date {
+  font-size: 0.84rem;
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mt-muted {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.mt-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+@media (max-width: 820px) {
+  .mt-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .mt-stats {
+    grid-template-columns: 1fr;
+  }
+}
