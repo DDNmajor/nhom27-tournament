@@ -1,0 +1,346 @@
+/* Tab Người chơi. Owner: Khánh. */
+
+.pt-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pt-section .card,
+.pt-section .btn,
+.pt-section .input,
+.pt-section .alert,
+.pt-section .empty {
+  border-radius: 2px;
+}
+
+.pt-section .badge {
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+/* ---------- Thanh KPI & điều khiển ---------- */
+
+.pt-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-color: var(--border-strong);
+  border-left: 4px solid var(--accent);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+}
+
+.pt-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pt-kpis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pt-kpi-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 2px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-kpi-chip strong {
+  color: var(--text);
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.pt-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 0;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
+.pt-dot-success {
+  background: var(--success);
+}
+
+.pt-dot-info {
+  background: var(--info);
+}
+
+.pt-dot-warning {
+  background: var(--warning);
+}
+
+.pt-dot-neutral {
+  background: var(--muted);
+}
+
+.pt-realtime {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--success);
+  padding: 4px 10px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--success) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--success) 45%, transparent);
+}
+
+.pt-realtime-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 0;
+  transform: rotate(45deg);
+  background: var(--success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 25%, transparent);
+}
+
+.pt-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pt-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-progress-track {
+  height: 6px;
+  border-radius: 0;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+  position: relative;
+}
+
+.pt-progress-approved {
+  height: 100%;
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
+  transition: width 0.25s ease;
+}
+
+.pt-progress-checkedin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  background: var(--success);
+  transition: width 0.25s ease;
+}
+
+.pt-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.pt-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pt-filter-pill {
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.pt-search-box {
+  min-width: 240px;
+  flex: 0 1 300px;
+}
+
+/* ---------- Bảng người chơi ---------- */
+
+.pt-table-card {
+  padding: 0;
+  overflow: hidden;
+  border-color: var(--border-strong);
+}
+
+.pt-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.pt-table {
+  min-width: 640px;
+}
+
+.pt-table thead th {
+  background: var(--surface-2);
+  padding: 12px 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.76rem;
+  font-weight: 800;
+  border-bottom: 2px solid var(--border-strong);
+}
+
+.pt-table tbody td {
+  padding: 12px 16px;
+  vertical-align: middle;
+}
+
+.pt-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.pt-table tbody tr:hover {
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+
+.pt-seed {
+  font-family: ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.pt-seed-top {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  padding: 2px 8px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--accent);
+}
+
+.pt-player-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pt-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 0;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fff;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.pt-avatar[data-hue='0'] {
+  background: color-mix(in srgb, var(--accent) 82%, #000);
+}
+
+.pt-avatar[data-hue='1'] {
+  background: color-mix(in srgb, var(--success) 75%, #000);
+}
+
+.pt-avatar[data-hue='2'] {
+  background: color-mix(in srgb, var(--warning) 75%, #000);
+}
+
+.pt-avatar[data-hue='3'] {
+  background: color-mix(in srgb, var(--danger) 75%, #000);
+}
+
+.pt-avatar[data-hue='4'] {
+  background: #6c5ce7;
+}
+
+.pt-player-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pt-player-link {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pt-player-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.pt-player-sub {
+  font-size: 0.76rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.pt-checkin-ok {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.pt-checkin-time {
+  font-size: 0.74rem;
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-checkin-none {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.pt-date {
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-family: ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .pt-search-box {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+}
