@@ -3,7 +3,16 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Tournament } from '../tournaments/tournament.entity';
 import { Entry, EntryStatus } from './entry.entity';
-import type { EntryCounts, EntryListResponse, EntryView } from './entry.types';
+import type {
+  EntryCounts,
+  EntryListResponse,
+  EntryView,
+  MyEntry,
+  MyOrganizedTournament,
+  MyTournamentsResponse,
+} from './entry.types';
+
+const iso = (date: Date | null) => date?.toISOString() ?? null;
 
 /** Chuyển một Entry (đã nạp user) sang dạng trả về client. */
 export function toEntryView(entry: Entry): EntryView {
@@ -50,6 +59,36 @@ export function countEntries(entries: Entry[]): EntryCounts {
   };
 }
 
+/** Một lượt đăng ký của chính mình (đã nạp tournament) → một dòng ở mục "Giải đã đăng ký". */
+export function toMyEntry(entry: Entry): MyEntry {
+  const { tournament } = entry;
+  return {
+    tournamentId: tournament.id,
+    name: tournament.name,
+    game: tournament.game,
+    format: tournament.format,
+    status: tournament.status,
+    startsAt: iso(tournament.startsAt),
+    checkInStartsAt: iso(tournament.checkInStartsAt),
+    entryId: entry.id,
+    entryStatus: entry.status,
+    checkedIn: entry.checkedInAt !== null,
+    teamName: entry.teamName,
+  };
+}
+
+/** Một giải mình tổ chức → một dòng ở mục "Giải tôi tổ chức". */
+export function toMyOrganizedTournament(tournament: Tournament): MyOrganizedTournament {
+  return {
+    tournamentId: tournament.id,
+    name: tournament.name,
+    game: tournament.game,
+    format: tournament.format,
+    status: tournament.status,
+    startsAt: iso(tournament.startsAt),
+  };
+}
+
 // Owner: Lợi (đăng ký, duyệt, check-in: việc #14).
 // Phần đọc đã xong để Khánh làm tab Người chơi và Dũng lấy người vào nhánh ngay.
 // TODO(Lợi): register(tournamentId, user, dto) – chỉ khi giải đang 'registration', còn chỗ,
@@ -76,6 +115,28 @@ export class EntriesService {
       maxParticipants: tournament.maxParticipants,
       counts: countEntries(entries),
       items: entries.map(toEntryView),
+    };
+  }
+
+  /**
+   * GET /me/tournaments: dữ liệu trang "Giải của tôi", chỉ của chính người đang đăng nhập. Khác hồ
+   * sơ công khai (UsersService.getPublicProfile): giữ cả lượt bị loại và giải nháp mình tổ chức.
+   */
+  async findMine(userId: number): Promise<MyTournamentsResponse> {
+    const [entries, organized] = await Promise.all([
+      this.entries.find({
+        where: { userId },
+        relations: { tournament: true },
+        order: { createdAt: 'DESC', id: 'DESC' },
+      }),
+      this.tournaments.find({
+        where: { organizerId: userId },
+        order: { createdAt: 'DESC', id: 'DESC' },
+      }),
+    ]);
+    return {
+      entries: entries.map(toMyEntry),
+      organized: organized.map(toMyOrganizedTournament),
     };
   }
 
