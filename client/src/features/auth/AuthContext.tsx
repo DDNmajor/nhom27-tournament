@@ -27,6 +27,8 @@ interface AuthState {
   login: (email: string, password: string) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => void;
+  /** Gọi sau khi sửa hồ sơ (PATCH /users/me) để thanh điều hướng đổi theo. */
+  updateUser: (user: PublicUser) => void;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -75,9 +77,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
+  const updateUser = useCallback((next: PublicUser) => setUser(next), []);
+
   const value = useMemo(
-    () => ({ user, checking, login, register, logout }),
-    [user, checking, login, register, logout],
+    () => ({ user, checking, login, register, logout, updateUser }),
+    [user, checking, login, register, logout, updateUser],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
