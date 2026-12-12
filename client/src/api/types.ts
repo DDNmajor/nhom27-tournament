@@ -13,6 +13,18 @@ export interface PublicUser {
   mainCharacter: string | null;
 }
 
+/** PATCH /users/me: khóa nào không gửi thì giữ nguyên; mainCharacter rỗng/null là xóa. */
+export interface UpdateMeInput {
+  displayName?: string;
+  mainCharacter?: string | null;
+}
+
+/** PATCH /users/me/password (trả 204, không có body). */
+export interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
+}
+
 /** POST /auth/login, POST /auth/register */
 export interface AuthResponse {
   accessToken: string;

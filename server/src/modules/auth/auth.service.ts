@@ -4,10 +4,14 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { compare, hash } from 'bcryptjs';
 import { Repository } from 'typeorm';
 import { User } from '../users/user.entity';
-import { type AuthResponse, type JwtPayload, type PublicUser, toPublicUser } from './auth-user';
+import {
+  type AuthResponse,
+  BCRYPT_ROUNDS,
+  type JwtPayload,
+  type PublicUser,
+  toPublicUser,
+} from './auth-user';
 import { LoginDto, RegisterDto } from './dto/auth.dto';
-
-const BCRYPT_ROUNDS = 10;
 
 // Owner: Huy.
 @Injectable()

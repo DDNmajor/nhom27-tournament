@@ -1,5 +1,8 @@
 import { type User, UserRole } from '../users/user.entity';
 
+/** Số vòng băm bcrypt, dùng chung cho đăng ký và đổi mật khẩu. */
+export const BCRYPT_ROUNDS = 10;
+
 /**
  * Người đang gọi API, lấy từ JWT. JwtAuthGuard gắn vào `request.user`;
  * controller lấy ra bằng `@CurrentUser() user: AuthUser`.

@@ -1,16 +1,18 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { compare, hash } from 'bcryptjs';
 import { Not, Repository } from 'typeorm';
+import { BCRYPT_ROUNDS, type PublicUser, toPublicUser } from '../auth/auth-user';
 import { Entry, EntryStatus } from '../entries/entry.entity';
 import { Tournament, TournamentStatus } from '../tournaments/tournament.entity';
 import { User } from './user.entity';
+import type { ChangePasswordDto, UpdateMeDto } from './dto/update-me.dto';
 import type { PublicProfile } from './user.types';
 
 const iso = (date: Date | null) => date?.toISOString() ?? null;
 
-// Owner: Huy. Phần đọc hồ sơ đã xong để Khánh làm trang /users/:id (việc #18).
-// TODO(Huy, #19): updateMe (displayName, mainCharacter), changePassword (currentPassword,
-//   newPassword; so mật khẩu cũ bằng bcrypt như auth.service.ts).
+// Owner: Huy. Đọc hồ sơ công khai (Khánh làm trang /users/:id, việc #18); sửa hồ sơ và đổi mật
+// khẩu của chính mình (việc #19).
 // TODO(Dũng, #15): khi có thứ hạng cuối, thêm placement vào ProfileTournament.
 @Injectable()
 export class UsersService {
@@ -64,5 +66,41 @@ export class UsersService {
         startsAt: iso(t.startsAt),
       })),
     };
+  }
+
+  /** PATCH /users/me: chỉ đổi những khóa có gửi lên. Trả về tài khoản sau khi sửa. */
+  async updateMe(userId: number, dto: UpdateMeDto): Promise<PublicUser> {
+    const user = await this.users.findOneBy({ id: userId });
+    if (!user) throw new NotFoundException('Tài khoản không còn tồn tại');
+
+    // DTO có thể chứa khóa với giá trị undefined, nên kiểm tra từng khóa.
+    if (dto.displayName !== undefined) {
+      if (typeof dto.displayName !== 'string') {
+        throw new BadRequestException('Tên hiển thị không được để trống');
+      }
+      user.displayName = dto.displayName;
+    }
+    if (dto.mainCharacter !== undefined) user.mainCharacter = dto.mainCharacter;
+
+    return toPublicUser(await this.users.save(user));
+  }
+
+  /** PATCH /users/me/password. Sai mật khẩu hiện tại trả 400 (không dùng 401 để client không tự đăng xuất). */
+  async changePassword(userId: number, dto: ChangePasswordDto): Promise<void> {
+    // passwordHash có select: false nên phải xin thêm cột này.
+    const user = await this.users
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.id = :id', { id: userId })
+      .getOne();
+    if (!user) throw new NotFoundException('Tài khoản không còn tồn tại');
+
+    if (!(await compare(dto.currentPassword, user.passwordHash))) {
+      throw new BadRequestException('Mật khẩu hiện tại không đúng');
+    }
+    if (dto.newPassword === dto.currentPassword) {
+      throw new BadRequestException('Mật khẩu mới phải khác mật khẩu hiện tại');
+    }
+    await this.users.update(userId, { passwordHash: await hash(dto.newPassword, BCRYPT_ROUNDS) });
   }
 }
