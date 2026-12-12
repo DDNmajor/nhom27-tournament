@@ -24,6 +24,9 @@ import './TournamentForm.css';
 
 const BEST_OF_VALUES: BestOf[] = [1, 3, 5, 7];
 
+/** Các khóa server không cho đổi khi giải đã bắt đầu (docs/tournaments.md). */
+const STRUCTURE_KEYS = ['format', 'bestOf', 'bestOfOverrides', 'maxParticipants'] as const;
+
 /**
  * Vòng chỉnh được số ván riêng theo từng thể thức. Phải khớp OVERRIDE_KEYS_BY_FORMAT ở
  * server/src/modules/tournaments/best-of.ts. Vòng bảng không có vòng đặc biệt nên ẩn ô tick.
@@ -189,16 +192,31 @@ interface TournamentFormProps {
   submitLabel: string;
   /** Link của nút Hủy; bỏ trống thì không có nút. */
   cancelTo?: string;
+  /**
+   * Giải đã bắt đầu: khóa ô thể thức, số ván, số người tối đa và không gửi các khóa đó, vì server
+   * không cho đổi.
+   */
+  lockStructure?: boolean;
+  /** Câu báo sau khi gửi thành công (trang Thiết lập); ẩn khi sửa tiếp. */
+  savedMessage?: string;
   /** Gọi API. Ném lỗi thì form hiện nội dung lỗi bằng Alert. */
   onSubmit: (input: CreateTournamentInput) => Promise<void>;
 }
 
 /** Form thông tin giải, dùng chung cho trang Tạo giải và trang Thiết lập. */
-export function TournamentForm({ initial, submitLabel, cancelTo, onSubmit }: TournamentFormProps) {
+export function TournamentForm({
+  initial,
+  submitLabel,
+  cancelTo,
+  lockStructure = false,
+  savedMessage,
+  onSubmit,
+}: TournamentFormProps) {
   const [values, setValues] = useState(() => initialValues(initial));
   const [triedSubmit, setTriedSubmit] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [brokenCover, setBrokenCover] = useState<string | null>(null);
 
   // Chỉ báo lỗi từng ô sau lần bấm gửi đầu tiên, sau đó cập nhật theo từng lần gõ.
@@ -208,6 +226,7 @@ export function TournamentForm({ initial, submitLabel, cancelTo, onSubmit }: Tou
   const coverUrl = values.coverUrl.trim();
 
   function update<K extends keyof FormValues>(key: K, value: FormValues[K]) {
+    setSaved(false);
     setValues((prev) => ({ ...prev, [key]: value }));
   }
 
@@ -215,10 +234,14 @@ export function TournamentForm({ initial, submitLabel, cancelTo, onSubmit }: Tou
     e.preventDefault();
     setTriedSubmit(true);
     setServerError(null);
+    setSaved(false);
     if (Object.keys(validate(values)).length > 0) return;
+    const input = toInput(values);
+    if (lockStructure) for (const key of STRUCTURE_KEYS) delete input[key];
     setSubmitting(true);
     try {
-      await onSubmit(toInput(values));
+      await onSubmit(input);
+      setSaved(true);
     } catch (err) {
       setServerError((err as Error).message);
     } finally {
@@ -285,16 +308,23 @@ export function TournamentForm({ initial, submitLabel, cancelTo, onSubmit }: Tou
 
       <Card title="Thể thức và số ván">
         <div className="tournament-form-fields">
+          {lockStructure && (
+            <p className="field-hint">
+              Giải đã bắt đầu nên không đổi được thể thức, số ván và số người tối đa.
+            </p>
+          )}
           <div className="tournament-form-grid">
             <SelectField
               label="Thể thức"
               options={formatOptions}
+              disabled={lockStructure}
               value={values.format}
               onChange={(e) => update('format', e.target.value as TournamentFormat)}
             />
             <SelectField
               label="Số ván mỗi trận"
               options={bestOfOptions}
+              disabled={lockStructure}
               value={values.bestOf}
               onChange={(e) => update('bestOf', Number(e.target.value) as BestOf)}
             />
@@ -305,6 +335,7 @@ export function TournamentForm({ initial, submitLabel, cancelTo, onSubmit }: Tou
               min={2}
               max={256}
               step={1}
+              disabled={lockStructure}
               value={values.maxParticipants}
               error={errors.maxParticipants}
               onChange={(e) => update('maxParticipants', e.target.value)}
@@ -314,6 +345,7 @@ export function TournamentForm({ initial, submitLabel, cancelTo, onSubmit }: Tou
             <CheckboxField
               label="Chỉnh riêng vòng đặc biệt"
               hint="Ví dụ: cả giải Bo3, riêng chung kết Bo5. Vòng không chỉnh dùng số ván chung."
+              disabled={lockStructure}
               checked={values.customRounds}
               onChange={(e) => update('customRounds', e.target.checked)}
             />
@@ -325,6 +357,7 @@ export function TournamentForm({ initial, submitLabel, cancelTo, onSubmit }: Tou
                   key={key}
                   label={label}
                   options={bestOfOptions}
+                  disabled={lockStructure}
                   value={values.overrides[key] ?? values.bestOf}
                   onChange={(e) =>
                     update('overrides', {
@@ -378,6 +411,7 @@ export function TournamentForm({ initial, submitLabel, cancelTo, onSubmit }: Tou
 
       {hasErrors && <Alert tone="error">Kiểm tra lại các ô báo đỏ ở trên.</Alert>}
       {serverError && <Alert tone="error">{serverError}</Alert>}
+      {saved && savedMessage && <Alert tone="success">{savedMessage}</Alert>}
       <div className="row">
         <Button type="submit" variant="primary" loading={submitting}>
           {submitLabel}

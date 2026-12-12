@@ -95,6 +95,18 @@ export interface CreateTournamentInput {
   startsAt?: string | null;
 }
 
+/**
+ * Thân của PATCH /tournaments/:id (trả Tournament): gửi khóa nào đổi khóa đó. Giải đã bắt đầu thì
+ * không đổi được format, bestOf, bestOfOverrides, maxParticipants (409).
+ * Bản gốc: server/src/modules/tournaments/dto/update-tournament.dto.ts. Luật: docs/tournaments.md.
+ */
+export type UpdateTournamentInput = Partial<CreateTournamentInput>;
+
+/** Thân của PATCH /tournaments/:id/status (trả Tournament). Các bước đi được: docs/tournaments.md. */
+export interface UpdateTournamentStatusInput {
+  status: TournamentStatus;
+}
+
 export interface Paginated<T> {
   items: T[];
   total: number;
