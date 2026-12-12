@@ -1,0 +1,38 @@
+/* Owner: Lợi. Form thông tin giải (TournamentForm.tsx): trang Tạo giải và trang Thiết lập. */
+
+.tournament-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  max-width: 760px;
+}
+
+.tournament-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tournament-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.tournament-form-rounds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.tournament-form-cover {
+  width: 100%;
+  max-height: 200px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
