@@ -1,7 +1,7 @@
 import { Controller, Get, Param, ParseIntPipe } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { AuthUser } from '../auth/auth-user';
-import { Auth, CurrentUser } from '../auth/decorators';
+import { Auth, CurrentUser, OptionalAuth } from '../auth/decorators';
 import { EntriesService } from './entries.service';
 
 // Owner: Lợi (việc #14). Đường dẫn theo trang thiết kế, mục Danh sách API.
@@ -10,13 +10,17 @@ import { EntriesService } from './entries.service';
 export class EntriesController {
   constructor(private readonly entries: EntriesService) {}
 
-  /** Ai cũng xem được. Dạng EntryListResponse (entry.types.ts, docs/entries.md). */
+  /**
+   * Ai cũng xem được, trừ giải nháp (chỉ ban tổ chức của giải). Dạng EntryListResponse
+   * (entry.types.ts, docs/entries.md).
+   */
   @Get('tournaments/:id/entries')
+  @OptionalAuth()
   @ApiOkResponse({
     description: 'EntryListResponse: { tournamentId, maxParticipants, counts, items[] }',
   })
-  list(@Param('id', ParseIntPipe) id: number) {
-    return this.entries.list(id);
+  list(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser | undefined) {
+    return this.entries.list(id, user);
   }
 
   /**

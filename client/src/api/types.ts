@@ -310,6 +310,8 @@ export interface MatchReportView {
 }
 
 export interface MatchDetail extends BracketMatch {
+  /** Tổng số vòng của nhánh (giống BracketResponse.rounds), để gọi tên vòng. */
+  rounds: number;
   tournamentId: number;
   tournamentName: string;
   tournamentOrganizerId: number | null;

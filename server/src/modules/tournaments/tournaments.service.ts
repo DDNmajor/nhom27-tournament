@@ -8,6 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, Repository } from 'typeorm';
 import { Paginated } from '../../common/pagination.dto';
 import type { AuthUser } from '../auth/auth-user';
+import { Entry, EntryStatus } from '../entries/entry.entity';
 import { RealtimeEvent } from '../realtime/realtime-events';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { CreateTournamentDto } from './dto/create-tournament.dto';
@@ -128,6 +129,21 @@ export class TournamentsService {
         .map(([, label]) => label);
       if (locked.length > 0) {
         throw new ConflictException(`Giải đã bắt đầu nên không đổi được ${locked.join(', ')}`);
+      }
+    }
+
+    // Không hạ số người tối đa xuống dưới số người đã được duyệt.
+    if (
+      changes.maxParticipants !== undefined &&
+      changes.maxParticipants < tournament.maxParticipants
+    ) {
+      const approved = await this.repo.manager.count(Entry, {
+        where: { tournamentId: id, status: EntryStatus.Approved },
+      });
+      if (changes.maxParticipants < approved) {
+        throw new ConflictException(
+          `Giải đã duyệt ${approved} người, không hạ số người tối đa xuống ${changes.maxParticipants} được`,
+        );
       }
     }
 

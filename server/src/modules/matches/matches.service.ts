@@ -5,7 +5,6 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ModuleRef } from '@nestjs/core';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, type EntityManager, In, Repository } from 'typeorm';
 import type { AuthUser } from '../auth/auth-user';
@@ -54,9 +53,10 @@ function toReportView(match: Match, report: MatchReport): MatchReportView {
 }
 
 /** Chuyển một Match (đã nạp tournament, player1.user, player2.user) và báo cáo sang dạng trả client. */
-export function toMatchDetail(match: Match, reports: MatchReport[]): MatchDetail {
+export function toMatchDetail(match: Match, reports: MatchReport[], rounds: number): MatchDetail {
   return {
     ...toBracketMatch(match),
+    rounds,
     tournamentId: match.tournamentId,
     tournamentName: match.tournament.name,
     tournamentOrganizerId: match.tournament.organizerId,
@@ -74,7 +74,7 @@ export class MatchesService {
     @InjectRepository(Tournament) private readonly tournaments: Repository<Tournament>,
     private readonly dataSource: DataSource,
     private readonly realtime: RealtimeGateway,
-    private readonly moduleRef: ModuleRef,
+    private readonly brackets: BracketsService,
   ) {}
 
   async findByTournament(
@@ -110,7 +110,7 @@ export class MatchesService {
     const rounds = matches.reduce((max, m) => Math.max(max, m.round), 0);
     const items = [...matches]
       .sort(compareMatchesForManage)
-      .map((m) => toMatchDetail(m, reportsByMatch.get(m.id) ?? []));
+      .map((m) => toMatchDetail(m, reportsByMatch.get(m.id) ?? [], rounds));
 
     return { tournamentId, rounds, items };
   }
@@ -129,7 +129,9 @@ export class MatchesService {
       relations: { reporter: true },
       order: { createdAt: 'ASC', id: 'ASC' },
     });
-    return toMatchDetail(match, reports);
+    // Tổng số vòng của nhánh để client gọi đúng tên vòng (Tứ kết, Bán kết, Chung kết).
+    const rounds = (await this.matches.maximum('round', { tournamentId: match.tournamentId })) ?? 0;
+    return toMatchDetail(match, reports, rounds);
   }
 
   async reportScore(matchId: number, user: AuthUser, dto: ScoreDto): Promise<MatchDetail> {
@@ -196,7 +198,7 @@ export class MatchesService {
       }
       await matchRepo.save(match);
       if (match.status === MatchStatus.Completed) {
-        await this.advanceWinnerIfAvailable(match.id, manager);
+        await this.brackets.advanceWinner(match.id, manager);
       }
 
       return { tournamentId: match.tournamentId, matchId: match.id, status: match.status };
@@ -236,7 +238,7 @@ export class MatchesService {
       match.winnerId = dto.score1 > dto.score2 ? match.player1Id : match.player2Id;
       match.status = MatchStatus.Completed;
       await matchRepo.save(match);
-      await this.advanceWinnerIfAvailable(match.id, manager);
+      await this.brackets.advanceWinner(match.id, manager);
 
       return { tournamentId: match.tournamentId, matchId: match.id, status: match.status };
     });
@@ -265,18 +267,5 @@ export class MatchesService {
     });
     if (!match) throw new NotFoundException(`Không tìm thấy trận #${matchId}`);
     return match;
-  }
-
-  /** Gọi advanceWinner(matchId, manager) từ BracketsService trong cùng transaction. */
-  private async advanceWinnerIfAvailable(matchId: number, manager: EntityManager): Promise<void> {
-    let brackets: BracketsService | undefined;
-    try {
-      brackets = this.moduleRef.get(BracketsService, { strict: false });
-    } catch {
-      return;
-    }
-    if (typeof brackets?.advanceWinner === 'function') {
-      await brackets.advanceWinner(matchId, manager);
-    }
   }
 }

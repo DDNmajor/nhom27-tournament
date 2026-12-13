@@ -47,8 +47,9 @@ function tournament(overrides: Partial<Tournament> = {}): Tournament {
 }
 
 /** Service với repository giả giữ đúng một giải và gateway giả ghi lại sự kiện đã phát. */
-function setup(stored: Tournament | null = tournament()) {
+function setup(stored: Tournament | null = tournament(), approvedEntries = 0) {
   const repo = {
+    manager: { count: jest.fn(async () => approvedEntries) },
     findOneBy: jest.fn(async ({ id }: { id: number }) =>
       stored && stored.id === id ? { ...stored } : null,
     ),
@@ -234,6 +235,28 @@ describe('TournamentsService.update', () => {
       }),
     );
     expect(saved.name).toBe('Weekly #9 (đã sửa)');
+  });
+});
+
+describe('TournamentsService.update – số người tối đa', () => {
+  it('hạ xuống dưới số người đã duyệt → 409, không lưu', async () => {
+    const { service, repo } = setup(tournament(), 10);
+    await expect(service.update(7, dto({ maxParticipants: 8 }))).rejects.toThrow(
+      new ConflictException('Giải đã duyệt 10 người, không hạ số người tối đa xuống 8 được'),
+    );
+    expect(repo.save).not.toHaveBeenCalled();
+  });
+
+  it('hạ xuống nhưng vẫn ≥ số người đã duyệt → lưu', async () => {
+    const { service } = setup(tournament(), 8);
+    const saved = await service.update(7, dto({ maxParticipants: 8 }));
+    expect(saved.maxParticipants).toBe(8);
+  });
+
+  it('tăng hoặc giữ nguyên: không cần đếm người', async () => {
+    const { service, repo } = setup(tournament(), 99);
+    await service.update(7, dto({ maxParticipants: 32 }));
+    expect(repo.manager.count).not.toHaveBeenCalled();
   });
 });
 

@@ -2,7 +2,11 @@ import type { BestOf } from '../../api/types';
 
 // Owner: Hòa (việc #16).
 
-/** Kiểm tra tỉ số hợp lệ theo BoN: người thắng đạt ceil(N/2) ván, người thua ít hơn. */
+/**
+ * Kiểm tra tỉ số hợp lệ theo BoN: người thắng đạt ceil(N/2) ván, người thua ít hơn.
+ * Bản sao của isValidScore ở server/src/modules/tournaments/best-of.ts (server mới là chuẩn):
+ * sửa luật bên đó thì sửa cả ở đây.
+ */
 export function isValidScore(bestOf: BestOf, score1: number, score2: number): boolean {
   const toWin = Math.ceil(bestOf / 2);
   const ok = (win: number, lose: number) =>

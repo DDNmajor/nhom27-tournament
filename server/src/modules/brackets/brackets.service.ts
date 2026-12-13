@@ -3,6 +3,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import type { Entry } from '../entries/entry.entity';
 import { Match, MatchStatus } from '../matches/match.entity';
+import type { AuthUser } from '../auth/auth-user';
+import { assertVisibleTournament } from '../tournaments/tournament-access';
 import { Tournament } from '../tournaments/tournament.entity';
 import type { BracketMatch, BracketPlayer, BracketResponse } from './bracket.types';
 
@@ -46,9 +48,10 @@ export class BracketsService {
     @InjectRepository(Tournament) private readonly tournaments: Repository<Tournament>,
   ) {}
 
-  async getBracket(tournamentId: number): Promise<BracketResponse> {
+  async getBracket(tournamentId: number, viewer?: AuthUser): Promise<BracketResponse> {
     const tournament = await this.tournaments.findOneBy({ id: tournamentId });
     if (!tournament) throw new NotFoundException(`Không tìm thấy giải #${tournamentId}`);
+    assertVisibleTournament(tournament, viewer);
 
     const matches = await this.matches.find({
       where: { tournamentId },
@@ -71,7 +74,9 @@ export class BracketsService {
    *
    * TODO(Dũng, PR feat/start-tournament):
    * - lấy người vào nhánh bằng EntriesService.findEligibleForBracket (đã duyệt + đã check-in,
-   *   sắp theo hạt giống), gọi generateSingleElimination (bracket.generator.ts);
+   *   sắp theo hạt giống), gọi generateSingleElimination (bracket.generator.ts). Entry.seed có thể
+   *   null (chưa xếp hạt giống): đánh số tiếp sau người có hạt giống, theo thứ tự đăng ký, vì
+   *   SeededEntry.seed bắt buộc là số;
    * - trong một transaction: lưu các Match (bestOf từng trận), nối nextMatchId / nextMatchSlot,
    *   chuyển giải check_in → ongoing;
    * - phát RealtimeEvent.BracketUpdated và TournamentUpdated (docs/realtime.md).

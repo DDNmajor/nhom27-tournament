@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { Paginated, Tournament, TournamentFormat, TournamentStatus } from '../../api/types';
 import {
@@ -25,7 +25,7 @@ import { useAuth } from '../auth/AuthContext';
 import './TournamentListPage.css';
 
 // Owner: Khánh (giao diện, việc #13) + Lợi (API tìm và lọc, việc #9).
-// TODO: nối ?q=&game=&status=&format= khi Lợi đẩy API lọc lên server.
+// Tìm và lọc bằng server: GET /tournaments?q=&game=&status=&format=&page=&limit= (giải nháp bị ẩn).
 
 const PAGE_SIZE = 9;
 
@@ -55,8 +55,22 @@ export default function TournamentListPage() {
   const rawPage = Number(searchParams.get('page') ?? '1');
   const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
 
-  // Tạm lọc phía client trong lúc chờ API tìm/lọc của Lợi.
-  const { data, error, loading } = useApi<Paginated<Tournament>>('/tournaments?page=1&limit=100');
+  // Chờ người dùng ngừng gõ 300 ms rồi mới gọi server, để không gọi API theo từng phím.
+  const [debouncedQ, setDebouncedQ] = useState(q);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQ(q), 300);
+    return () => clearTimeout(timer);
+  }, [q]);
+
+  const query = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) });
+  if (debouncedQ.trim()) query.set('q', debouncedQ.trim());
+  if (game) query.set('game', game);
+  if (status) query.set('status', status);
+  if (format) query.set('format', format);
+  const { data, error, loading } = useApi<Paginated<Tournament>>(`/tournaments?${query}`);
+
+  // Danh sách tựa game cho ô chọn: lấy từ tối đa 100 giải công khai mới nhất (không lọc).
+  const { data: allData } = useApi<Paginated<Tournament>>('/tournaments?page=1&limit=100');
 
   const updateParam = (key: string, value: string) => {
     const next = new URLSearchParams(searchParams);
@@ -70,36 +84,17 @@ export default function TournamentListPage() {
     setSearchParams({}, { replace: true });
   };
 
-  const publicTournaments = useMemo(
-    () => (data?.items ?? []).filter((t) => t.status !== 'draft'),
-    [data],
-  );
-
   const gameOptions = useMemo(() => {
-    const games = Array.from(new Set(publicTournaments.map((t) => t.game))).sort((a, b) =>
-      a.localeCompare(b, 'vi'),
-    );
+    const names = new Set((allData?.items ?? []).map((t) => t.game));
+    if (game) names.add(game);
+    const games = Array.from(names).sort((a, b) => a.localeCompare(b, 'vi'));
     return [{ value: '', label: 'Tất cả tựa game' }, ...games.map((g) => ({ value: g, label: g }))];
-  }, [publicTournaments]);
+  }, [allData, game]);
 
-  const filtered = useMemo(() => {
-    const keyword = q.trim().toLowerCase();
-    return publicTournaments.filter((t) => {
-      if (status && t.status !== status) return false;
-      if (format && t.format !== format) return false;
-      if (game && t.game !== game) return false;
-      if (keyword) {
-        const matchName = t.name.toLowerCase().includes(keyword);
-        const matchGame = t.game.toLowerCase().includes(keyword);
-        if (!matchName && !matchGame) return false;
-      }
-      return true;
-    });
-  }, [publicTournaments, q, game, status, format]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const currentPage = page;
+  const pageItems = data?.items ?? [];
   const hasFilters = Boolean(q.trim() || game || status || format);
 
   return (
@@ -160,7 +155,8 @@ export default function TournamentListPage() {
           <div className="tl-meta-actions">
             {data && (
               <span>
-                <strong>{filtered.length}</strong> / {publicTournaments.length} giải
+                <strong>{total}</strong>
+                {allData && hasFilters ? ` / ${allData.total}` : ''} giải
               </span>
             )}
             {hasFilters && (
@@ -180,11 +176,11 @@ export default function TournamentListPage() {
       )}
 
       {data &&
-        (publicTournaments.length === 0 ? (
+        (total === 0 && !hasFilters ? (
           <EmptyState title="Chưa có giải nào">
             Chạy <code>npm run db:seed</code> để có giải mẫu.
           </EmptyState>
-        ) : filtered.length === 0 ? (
+        ) : total === 0 ? (
           <EmptyState title="Không tìm thấy giải phù hợp">
             <p>Thử từ khóa khác hoặc bỏ bớt bộ lọc.</p>
             <Button size="sm" variant="secondary" onClick={resetFilters}>

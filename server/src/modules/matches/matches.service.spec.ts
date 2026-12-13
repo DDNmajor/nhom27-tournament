@@ -4,7 +4,6 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import type { ModuleRef } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
@@ -95,6 +94,7 @@ function createFakePersistence(initialMatch: Match | null, initialReports: Match
 
   const matchRepo = {
     findOne: jest.fn(async () => matchState),
+    maximum: jest.fn(async () => matchState?.round ?? null),
     find: jest.fn(async () => (matchState ? [matchState] : [])),
     save: jest.fn(async (m: Match) => {
       events.push('match.save');
@@ -161,9 +161,7 @@ function setupService(initialMatch: Match | null, initialReports: MatchReport[] 
   const advanceWinner = jest.fn(async () => {
     persistence.events.push('brackets.advanceWinner');
   });
-  const moduleRef = {
-    get: jest.fn(() => ({ advanceWinner })),
-  } as unknown as ModuleRef;
+  const brackets = { advanceWinner } as unknown as BracketsService;
 
   const service = new MatchesService(
     persistence.matchRepo,
@@ -171,7 +169,7 @@ function setupService(initialMatch: Match | null, initialReports: MatchReport[] 
     persistence.tournamentRepo,
     persistence.dataSource,
     realtime,
-    moduleRef,
+    brackets,
   );
   return { ...persistence, service, emitToTournament, advanceWinner };
 }
@@ -196,12 +194,14 @@ describe('matches', () => {
 
   it('toMatchDetail gắn đúng slot người báo và thông tin giải', () => {
     const match = makeMatch({ status: MatchStatus.Disputed });
-    const detail = toMatchDetail(match, [
-      makeReport(1, 1, 201, 'Akira', 2, 0),
-      makeReport(2, 1, 202, 'Bình An', 1, 2),
-    ]);
+    const detail = toMatchDetail(
+      match,
+      [makeReport(1, 1, 201, 'Akira', 2, 0), makeReport(2, 1, 202, 'Bình An', 1, 2)],
+      3,
+    );
 
     expect(detail.tournamentName).toBe('Weekly #3');
+    expect(detail.rounds).toBe(3);
     expect(detail.reports.map((r) => r.reporterSlot)).toEqual([1, 2]);
     expect(detail.reports[0]).not.toHaveProperty('email');
   });

@@ -8,6 +8,7 @@ import {
   ButtonLink,
   Card,
   EmptyState,
+  Loading,
   PageHeader,
 } from '../../components/ui';
 import {
@@ -18,22 +19,24 @@ import {
   tournamentStatusLabel,
   tournamentStatusTone,
 } from '../../lib/labels';
+import { useApi } from '../../lib/useApi';
 import { useAuth } from '../auth/AuthContext';
-import { MOCK_MY_TOURNAMENTS } from './mockMyTournaments';
 import './MyTournamentsPage.css';
 
 // Owner: Khánh (việc #18).
-// TODO: đổi sang useApi<MyTournamentsResponse>('/me/tournaments') khi Lợi đẩy API lên.
 // TODO (P1): bổ sung mục trận đang chờ báo tỉ số từ GET /me/matches của Hòa.
 
 type ViewTab = 'all' | 'entries' | 'organized';
+
+const EMPTY: MyTournamentsResponse = { entries: [], organized: [] };
 
 /** /me/tournaments (cần đăng nhập) */
 export function MyTournamentsPage() {
   const { user } = useAuth();
   const [view, setView] = useState<ViewTab>('all');
 
-  const data: MyTournamentsResponse = MOCK_MY_TOURNAMENTS;
+  const { data: apiData, error, loading } = useApi<MyTournamentsResponse>('/me/tournaments');
+  const data = apiData ?? EMPTY;
 
   const stats = useMemo(() => {
     const checkedIn = data.entries.filter(
@@ -47,6 +50,15 @@ export function MyTournamentsPage() {
       drafts,
     };
   }, [data]);
+
+  if (loading && !apiData) return <Loading />;
+  if (error) {
+    return (
+      <Alert tone="error" title="Không tải được giải của bạn">
+        {error}
+      </Alert>
+    );
+  }
 
   const renderCheckInCell = (entry: MyEntry) => {
     if (entry.entryStatus === 'rejected') {
@@ -78,11 +90,6 @@ export function MyTournamentsPage() {
           </>
         }
       />
-
-      <Alert tone="info">
-        Đang hiển thị dữ liệu mẫu đúng dạng <code>GET /me/tournaments</code> trong lúc chờ API hoàn
-        tất.
-      </Alert>
 
       <div className="mt-stats">
         <div className="mt-stat-card">
