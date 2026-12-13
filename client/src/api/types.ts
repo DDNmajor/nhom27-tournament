@@ -74,6 +74,27 @@ export interface Tournament {
   createdAt: string;
 }
 
+/**
+ * Thân của POST /tournaments. Bản gốc: server/src/modules/tournaments/dto/create-tournament.dto.ts.
+ * Khóa không gửi thì server dùng mặc định; null = để trống. Ngày giờ là ISO 8601 theo UTC.
+ */
+export interface CreateTournamentInput {
+  name: string;
+  game: string;
+  description?: string | null;
+  rules?: string | null;
+  coverUrl?: string | null;
+  format?: TournamentFormat;
+  bestOf?: BestOf;
+  /** null = không chỉnh riêng vòng đặc biệt. */
+  bestOfOverrides?: BestOfOverrides | null;
+  maxParticipants?: number;
+  requireApproval?: boolean;
+  registrationEndsAt?: string | null;
+  checkInStartsAt?: string | null;
+  startsAt?: string | null;
+}
+
 export interface Paginated<T> {
   items: T[];
   total: number;
