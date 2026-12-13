@@ -1,5 +1,7 @@
 import { Controller, Get, Param, ParseIntPipe } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import type { AuthUser } from '../auth/auth-user';
+import { Auth, CurrentUser } from '../auth/decorators';
 import { EntriesService } from './entries.service';
 
 // Owner: Lợi (việc #14). Đường dẫn theo trang thiết kế, mục Danh sách API.
@@ -17,14 +19,21 @@ export class EntriesController {
     return this.entries.list(id);
   }
 
+  /**
+   * Trang "Giải của tôi" (Khánh). Chỉ dữ liệu của chính người đang đăng nhập, kể cả lượt bị loại và
+   * giải nháp mình tổ chức. Trận chờ báo tỉ số không nằm ở đây: đó là GET /me/matches của Hòa (P1).
+   */
+  @Get('me/tournaments')
+  @Auth()
+  @ApiOkResponse({ description: 'MyTournamentsResponse: { entries[], organized[] }' })
+  mine(@CurrentUser() user: AuthUser) {
+    return this.entries.findMine(user.id);
+  }
+
   // TODO(Lợi): @Post('tournaments/:id/entries') @Auth()              → đăng ký
   // TODO(Lợi): @Delete('tournaments/:id/entries/me') @Auth()         → hủy đăng ký
   // TODO(Lợi): @Post('tournaments/:id/check-in') @Auth()             → check-in
   // TODO(Lợi): @Patch('entries/:entryId') + kiểm tra ban tổ chức      → duyệt / loại / hạt giống /
   //   check-in thay. Đường dẫn không có :id của giải nên không dùng được @ManageTournament():
   //   lấy entry → tournament rồi gọi assertCanManage(tournament, user) (tournament-access.ts).
-  // TODO(Lợi): @Get('me/tournaments') @Auth()                         → trang "Giải của tôi" (Khánh).
-  //   Trả MyTournamentsResponse (entry.types.ts, docs/entries.md): entries của user (kể cả bị loại)
-  //   + giải có organizerId = user (kể cả nháp). Repository Tournament đã có trong EntriesModule.
-  //   Không trả trận chờ báo tỉ số: phần đó là GET /me/matches của Hòa (P1).
 }
