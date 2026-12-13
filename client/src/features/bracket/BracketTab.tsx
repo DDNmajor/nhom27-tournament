@@ -3,6 +3,7 @@ import { Alert, Loading } from '../../components/ui';
 import { RealtimeEvent } from '../../lib/realtime-events';
 import { useTournamentRoom } from '../../lib/socket';
 import { useApi } from '../../lib/useApi';
+import { useAuth } from '../auth/AuthContext';
 import { useTournament } from '../tournaments/TournamentLayout';
 import BracketView from './BracketView';
 
@@ -10,6 +11,7 @@ import BracketView from './BracketView';
 // Nhánh tự tải lại khi server phát bracket.updated / match.updated (server phát: Huy #17,
 // Dũng #15, Hòa #16).
 export default function BracketTab() {
+  const { user } = useAuth();
   const { tournament } = useTournament();
   const { data, error, loading, reload } = useApi<BracketResponse>(
     `/tournaments/${tournament.id}/bracket`,
@@ -22,5 +24,5 @@ export default function BracketTab() {
 
   if (loading && !data) return <Loading />;
   if (error) return <Alert tone="error">{error}</Alert>;
-  return data && <BracketView bracket={data} />;
+  return data && <BracketView bracket={data} currentUserId={user?.id} />;
 }

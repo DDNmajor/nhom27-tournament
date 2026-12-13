@@ -1,0 +1,217 @@
+/* Nhánh đấu loại trực tiếp. Owner: Hòa. */
+
+.bv-scroll {
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.bv-stage {
+  position: relative;
+}
+
+.bv-headers {
+  position: relative;
+  height: 28px;
+  margin-bottom: 8px;
+}
+
+.bv-round-header {
+  position: absolute;
+  top: 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  padding: 0 2px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+
+.bv-canvas {
+  position: relative;
+}
+
+.bv-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.bv-line {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+
+.bv-line[data-completed='true'] {
+  stroke: var(--border-strong);
+}
+
+.bv-match {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.88rem;
+  overflow: hidden;
+}
+
+.bv-match:hover {
+  text-decoration: none;
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+.bv-match[data-status='ready'] {
+  border-color: var(--border-strong);
+}
+
+.bv-match[data-status='awaiting_confirmation'] {
+  border-color: var(--warning);
+}
+
+.bv-match[data-status='disputed'] {
+  border-color: var(--danger);
+}
+
+.bv-match[data-status='pending'] {
+  opacity: 0.65;
+}
+
+.bv-match[data-bye='true'] {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+.bv-match[data-mine='true'] {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.bv-match[data-mine='true']:not([data-status='disputed']):not(
+    [data-status='awaiting_confirmation']
+  ) {
+  border-color: var(--accent);
+}
+
+.bv-slot {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px;
+}
+
+.bv-slot + .bv-slot {
+  border-top: 1px solid var(--border);
+}
+
+.bv-slot[data-winner='true'] {
+  background: color-mix(in srgb, var(--success) 10%, transparent);
+  font-weight: 700;
+}
+
+.bv-slot[data-loser='true'] {
+  color: var(--muted);
+}
+
+.bv-slot[data-me='true'] .bv-name {
+  color: var(--accent);
+}
+
+.bv-player {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.bv-seed {
+  flex-shrink: 0;
+  min-width: 18px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bv-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bv-name[data-empty='true'] {
+  color: var(--muted);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.bv-score {
+  flex-shrink: 0;
+  min-width: 16px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.bv-slot[data-winner='true'] .bv-score {
+  color: var(--success);
+}
+
+.bv-meta {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.bv-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bv-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--muted);
+}
+
+.bv-match[data-status='ready'] .bv-status-dot {
+  background: var(--info);
+}
+
+.bv-match[data-status='awaiting_confirmation'] .bv-status-dot {
+  background: var(--warning);
+}
+
+.bv-match[data-status='disputed'] .bv-status-dot {
+  background: var(--danger);
+}
+
+.bv-match[data-status='completed']:not([data-bye='true']) .bv-status-dot {
+  background: var(--success);
+}
+
+.bv-info {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
