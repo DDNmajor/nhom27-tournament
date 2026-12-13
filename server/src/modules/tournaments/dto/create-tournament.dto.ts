@@ -13,12 +13,19 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { BEST_OF_VALUES, type BestOf } from '../best-of';
 import { TournamentFormat } from '../tournament.entity';
 
 const BEST_OF_OPTIONS = [...BEST_OF_VALUES];
+
+/**
+ * Không gửi thì server dùng mặc định; gửi null thì báo 400. Dùng cho cột có mặc định nhưng không được
+ * trống: @IsOptional() cho null lọt qua, tới lúc lưu mới lỗi 500.
+ */
+const OptionalNotNull = () => ValidateIf((_object, value) => value !== undefined);
 
 /** Số ván riêng cho vòng đặc biệt. Khóa hợp lệ tùy thể thức (xem OVERRIDE_KEYS_BY_FORMAT). */
 export class BestOfOverridesDto {
@@ -54,6 +61,7 @@ export class BestOfOverridesDto {
   grandFinal?: BestOf;
 }
 
+/** Thân của POST /tournaments. null chỉ dùng cho ô được để trống (giới thiệu, luật, ảnh bìa, ngày giờ). */
 export class CreateTournamentDto {
   @ApiProperty({ example: 'Weekly #1' })
   @IsString()
@@ -67,30 +75,30 @@ export class CreateTournamentDto {
   @MaxLength(64)
   game: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @IsString()
-  description?: string;
+  description?: string | null;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @IsString()
-  rules?: string;
+  rules?: string | null;
 
   @ApiPropertyOptional({ enum: TournamentFormat, default: TournamentFormat.SingleElimination })
-  @IsOptional()
+  @OptionalNotNull()
   @IsEnum(TournamentFormat)
   format?: TournamentFormat;
 
   @ApiPropertyOptional({ default: 16, minimum: 2, maximum: 256 })
-  @IsOptional()
+  @OptionalNotNull()
   @IsInt()
   @Min(2)
   @Max(256)
   maxParticipants?: number;
 
   @ApiPropertyOptional({ default: false, description: 'Bật: lượt đăng ký chờ ban tổ chức duyệt' })
-  @IsOptional()
+  @OptionalNotNull()
   @IsBoolean()
   requireApproval?: boolean;
 
@@ -99,7 +107,7 @@ export class CreateTournamentDto {
     default: 3,
     description: 'Số ván mỗi trận cho cả giải',
   })
-  @IsOptional()
+  @OptionalNotNull()
   @IsIn(BEST_OF_OPTIONS)
   bestOf?: BestOf;
 
@@ -113,23 +121,27 @@ export class CreateTournamentDto {
   @Type(() => BestOfOverridesDto)
   bestOfOverrides?: BestOfOverridesDto | null;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @IsUrl()
-  coverUrl?: string;
+  coverUrl?: string | null;
 
-  @ApiPropertyOptional({ example: '2026-12-20T12:00:00.000Z' })
+  @ApiPropertyOptional({
+    nullable: true,
+    example: '2026-12-20T12:00:00.000Z',
+    description: 'Ngày giờ ISO 8601 theo UTC. Các mốc: hết hạn đăng ký ≤ mở check-in ≤ bắt đầu',
+  })
   @IsOptional()
   @IsDateString()
-  registrationEndsAt?: string;
+  registrationEndsAt?: string | null;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @IsDateString()
-  checkInStartsAt?: string;
+  checkInStartsAt?: string | null;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @IsDateString()
-  startsAt?: string;
+  startsAt?: string | null;
 }
