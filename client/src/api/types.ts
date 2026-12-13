@@ -81,6 +81,24 @@ export interface Paginated<T> {
   limit: number;
 }
 
+/**
+ * Tham số tìm và lọc của GET /tournaments (trả Paginated<Tournament>). Khóa nào bỏ trống thì không
+ * lọc theo khóa đó. Giải nháp luôn bị ẩn; giải nháp của mình xem ở GET /me/tournaments.
+ * Bản gốc: server/src/modules/tournaments/dto/tournament-query.dto.ts.
+ */
+export interface TournamentQuery {
+  /** Tìm trong tên giải và tên game, không phân biệt hoa thường. */
+  q?: string;
+  /** Đúng tên game. */
+  game?: string;
+  status?: Exclude<TournamentStatus, 'draft'>;
+  format?: TournamentFormat;
+  /** Mặc định 1. */
+  page?: number;
+  /** Mặc định 20, tối đa 100. */
+  limit?: number;
+}
+
 // ---------- Đăng ký, trận đấu ----------
 
 export type EntryStatus = 'pending' | 'approved' | 'rejected';

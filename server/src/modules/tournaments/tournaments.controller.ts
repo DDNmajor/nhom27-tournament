@@ -1,9 +1,9 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
-import { PaginationQueryDto } from '../../common/pagination.dto';
+import { ApiBadRequestResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { AuthUser } from '../auth/auth-user';
 import { Auth, CurrentUser } from '../auth/decorators';
 import { CreateTournamentDto } from './dto/create-tournament.dto';
+import { TournamentQueryDto } from './dto/tournament-query.dto';
 import { TournamentsService } from './tournaments.service';
 
 @ApiTags('tournaments')
@@ -11,8 +11,11 @@ import { TournamentsService } from './tournaments.service';
 export class TournamentsController {
   constructor(private readonly service: TournamentsService) {}
 
+  /** Danh sách công khai: luôn ẩn giải nháp; tìm và lọc bằng q, game, status, format. */
   @Get()
-  findAll(@Query() query: PaginationQueryDto) {
+  @ApiOkResponse({ description: 'Paginated<Tournament>: { items, total, page, limit }' })
+  @ApiBadRequestResponse({ description: 'Tham số lọc sai hoặc có tham số lạ' })
+  findAll(@Query() query: TournamentQueryDto) {
     return this.service.findAll(query);
   }
 
