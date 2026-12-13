@@ -61,11 +61,10 @@ Phần ghi (Lợi), đường dẫn theo trang thiết kế:
 
 Ghi xong thì phát `RealtimeEvent.EntriesUpdated` (xem [realtime.md](realtime.md)).
 
-## `GET /api/me/tournaments` (Lợi làm, chưa chạy)
+## `GET /api/me/tournaments`
 
-Dữ liệu trang "Giải của tôi" (Khánh). Cần đăng nhập, chỉ trả dữ liệu của chính người đó. Dạng dữ
-liệu đã chốt (`MyTournamentsResponse`), nên Khánh làm giao diện với dữ liệu giả cùng dạng trong lúc
-chờ.
+Dữ liệu trang "Giải của tôi" (Khánh). Cần đăng nhập (không có token hoặc token hết hạn → 401), chỉ
+trả dữ liệu của chính người đó. Dạng dữ liệu: `MyTournamentsResponse`.
 
 ```json
 {
