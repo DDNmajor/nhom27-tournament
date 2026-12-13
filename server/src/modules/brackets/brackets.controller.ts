@@ -1,7 +1,15 @@
-import { Controller, Get, Param, ParseIntPipe } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Param, ParseIntPipe, Post } from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { ManageTournament } from '../tournaments/tournament-access';
 import { BracketsService } from './brackets.service';
 
+// Owner: Dũng. Dạng dữ liệu trả về: bracket.types.ts, docs/bracket.md.
 @ApiTags('brackets')
 @Controller('tournaments/:id/bracket')
 export class BracketsController {
@@ -14,5 +22,16 @@ export class BracketsController {
     return this.brackets.getBracket(id);
   }
 
-  // TODO(Dũng): @Post() @ManageTournament() → sinh nhánh khi ban tổ chức bấm "Bắt đầu giải".
+  /**
+   * Bắt đầu giải (nút "Bắt đầu giải" của ban tổ chức): sinh nhánh từ những người đã được duyệt
+   * và đã check-in, chuyển giải từ check-in sang đang đấu. Trả về nhánh vừa sinh.
+   */
+  @Post()
+  @ManageTournament()
+  @ApiCreatedResponse({ description: 'BracketResponse của nhánh vừa sinh' })
+  @ApiBadRequestResponse({ description: 'Chưa đủ 2 người đã duyệt và đã check-in' })
+  @ApiConflictResponse({ description: 'Giải không ở trạng thái check-in, hoặc đã có nhánh' })
+  generate(@Param('id', ParseIntPipe) id: number) {
+    return this.brackets.generate(id);
+  }
 }
