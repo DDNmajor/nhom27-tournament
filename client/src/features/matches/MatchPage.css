@@ -1,0 +1,116 @@
+/* Trang chi tiết trận đấu. Owner: Hòa. */
+
+.mp-players {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.mp-player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  min-width: 0;
+}
+
+.mp-player[data-winner='true'] {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, var(--surface-2));
+}
+
+.mp-player[data-me='true'] {
+  border-color: var(--accent);
+}
+
+.mp-player-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mp-player-name {
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-player-meta {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.mp-player-score {
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 28px;
+  text-align: right;
+}
+
+.mp-player[data-winner='true'] .mp-player-score {
+  color: var(--success);
+}
+
+.mp-vs {
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.mp-score-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mp-reports {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mp-report-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.mp-report-score {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 680px) {
+  .mp-players {
+    grid-template-columns: 1fr;
+  }
+
+  .mp-vs {
+    text-align: center;
+  }
+
+  .mp-score-grid {
+    grid-template-columns: 1fr;
+  }
+}

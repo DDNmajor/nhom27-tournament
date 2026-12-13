@@ -295,3 +295,36 @@ export interface PublicProfile {
   /** Giải người này tổ chức (bỏ giải nháp), mới nhất trước. */
   organized: OrganizedTournament[];
 }
+
+// ---------- Trận đấu và báo tỉ số (Hòa, việc #16) ----------
+// Bản gốc: server/src/modules/matches/match.types.ts.
+
+export interface MatchReportView {
+  id: number;
+  reporterId: number;
+  reporterName: string;
+  reporterSlot: 1 | 2 | null;
+  score1: number;
+  score2: number;
+  createdAt: string;
+}
+
+export interface MatchDetail extends BracketMatch {
+  tournamentId: number;
+  tournamentName: string;
+  tournamentOrganizerId: number | null;
+  tournamentStatus: TournamentStatus;
+  updatedAt: string;
+  reports: MatchReportView[];
+}
+
+export interface TournamentMatchesResponse {
+  tournamentId: number;
+  rounds: number;
+  items: MatchDetail[];
+}
+
+export interface MatchScoreInput {
+  score1: number;
+  score2: number;
+}
