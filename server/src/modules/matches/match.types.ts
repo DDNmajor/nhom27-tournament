@@ -15,6 +15,8 @@ export interface MatchReportView {
 
 /** GET /api/matches/:id và phần tử trong GET /api/tournaments/:id/matches. */
 export interface MatchDetail extends BracketMatch {
+  /** Tổng số vòng của nhánh (giống BracketResponse.rounds), để gọi tên vòng. */
+  rounds: number;
   tournamentId: number;
   tournamentName: string;
   tournamentOrganizerId: number | null;

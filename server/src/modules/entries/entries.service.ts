@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import type { AuthUser } from '../auth/auth-user';
+import { assertVisibleTournament } from '../tournaments/tournament-access';
 import { Tournament } from '../tournaments/tournament.entity';
 import { Entry, EntryStatus } from './entry.entity';
 import type {
@@ -105,9 +107,10 @@ export class EntriesService {
   ) {}
 
   /** GET /tournaments/:id/entries */
-  async list(tournamentId: number): Promise<EntryListResponse> {
+  async list(tournamentId: number, viewer?: AuthUser): Promise<EntryListResponse> {
     const tournament = await this.tournaments.findOneBy({ id: tournamentId });
     if (!tournament) throw new NotFoundException(`Không tìm thấy giải #${tournamentId}`);
+    assertVisibleTournament(tournament, viewer);
 
     const entries = await this.findByTournament(tournamentId);
     return {

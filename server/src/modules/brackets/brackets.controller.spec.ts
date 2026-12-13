@@ -24,8 +24,8 @@ function setup() {
 describe('BracketsController', () => {
   it('GET /tournaments/:id/bracket trả nhánh của giải', async () => {
     const { service, controller } = setup();
-    await expect(controller.get(7)).resolves.toBe(emptyBracket);
-    expect(service.getBracket).toHaveBeenCalledWith(7);
+    await expect(controller.get(7, undefined)).resolves.toBe(emptyBracket);
+    expect(service.getBracket).toHaveBeenCalledWith(7, undefined);
   });
 
   it('POST /tournaments/:id/bracket gọi sinh nhánh cho đúng giải', async () => {

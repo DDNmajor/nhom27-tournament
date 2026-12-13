@@ -207,7 +207,7 @@ export default function MatchPage() {
           <>
             <Link to={`/tournaments/${match.tournamentId}`}>{match.tournamentName}</Link>
             <span>·</span>
-            <span>{matchRoundLabel(match.round)}</span>
+            <span>{matchRoundLabel(match.round, match.rounds)}</span>
             <Badge>{bestOfLabel(match.bestOf)}</Badge>
             <Badge tone={matchStatusTone[match.status]}>
               {match.isBye ? 'Bye' : matchStatusLabel[match.status]}

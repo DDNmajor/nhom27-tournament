@@ -6,6 +6,8 @@ import {
   ApiOkResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import type { AuthUser } from '../auth/auth-user';
+import { CurrentUser, OptionalAuth } from '../auth/decorators';
 import { ManageTournament } from '../tournaments/tournament-access';
 import { BracketsService } from './brackets.service';
 
@@ -15,11 +17,15 @@ import { BracketsService } from './brackets.service';
 export class BracketsController {
   constructor(private readonly brackets: BracketsService) {}
 
-  /** Toàn bộ nhánh đấu của giải, dạng BracketResponse (xem bracket.types.ts, docs/bracket.md). */
+  /**
+   * Toàn bộ nhánh đấu của giải, dạng BracketResponse (xem bracket.types.ts, docs/bracket.md).
+   * Giải nháp chỉ ban tổ chức của giải xem được.
+   */
   @Get()
+  @OptionalAuth()
   @ApiOkResponse({ description: 'BracketResponse: { tournamentId, format, rounds, matches[] }' })
-  get(@Param('id', ParseIntPipe) id: number) {
-    return this.brackets.getBracket(id);
+  get(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser | undefined) {
+    return this.brackets.getBracket(id, user);
   }
 
   /**

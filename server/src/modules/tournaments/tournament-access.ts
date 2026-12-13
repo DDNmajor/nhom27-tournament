@@ -14,10 +14,23 @@ import { DataSource } from 'typeorm';
 import { type AuthUser, isAdmin } from '../auth/auth-user';
 import { Auth } from '../auth/decorators';
 import type { AuthRequest } from '../auth/guards/jwt-auth.guard';
-import { Tournament } from './tournament.entity';
+import { Tournament, TournamentStatus } from './tournament.entity';
 
 // Owner: Huy. Quyền quản lý một giải nằm DUY NHẤT ở đây.
 // TODO(Lợi, P1): thêm trợ lý ban tổ chức (bảng tournament_staff) vào canManageTournament.
+
+/**
+ * Giải nháp chỉ ban tổ chức của giải (hoặc quản trị) xem được. Người khác gọi API đọc của giải
+ * nháp thì trả 404 như giải không tồn tại. Dùng cho mọi API đọc theo giải (entries, bracket…).
+ */
+export function assertVisibleTournament(
+  tournament: Pick<Tournament, 'id' | 'status' | 'organizerId'>,
+  viewer: AuthUser | undefined,
+): void {
+  if (tournament.status === TournamentStatus.Draft && !canManageTournament(tournament, viewer)) {
+    throw new NotFoundException(`Không tìm thấy giải #${tournament.id}`);
+  }
+}
 
 /** Ban tổ chức của giải hoặc quản trị thì được quản lý giải. */
 export function canManageTournament(
