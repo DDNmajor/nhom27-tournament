@@ -7,13 +7,14 @@ import { Tournament } from '../tournaments/tournament.entity';
 import { AfterCommit } from './after-commit';
 import { BracketsController } from './brackets.controller';
 import { BracketsService } from './brackets.service';
+import { StandingsController } from './standings.controller';
 
 // Owner: Dũng. Dạng dữ liệu trả về: bracket.types.ts (thống nhất với Hòa, Khánh).
 // Không import MatchesModule: MatchesModule sẽ import BracketsModule để gọi advanceWinner,
 // import ngược lại sẽ thành vòng lặp. Repository Match khai trực tiếp ở đây.
 @Module({
   imports: [TypeOrmModule.forFeature([Match, Tournament]), EntriesModule, RealtimeModule],
-  controllers: [BracketsController],
+  controllers: [BracketsController, StandingsController],
   providers: [BracketsService, AfterCommit],
   exports: [BracketsService],
 })

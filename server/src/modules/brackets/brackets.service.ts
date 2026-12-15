@@ -13,6 +13,7 @@ import { TOURNAMENT_STATUS_LABEL } from '../tournaments/tournament-status';
 import { AfterCommit } from './after-commit';
 import { bracketSize, generateSingleElimination } from './bracket.generator';
 import type { BracketMatch, BracketPlayer, BracketResponse } from './bracket.types';
+import { computeStandings, type StandingsResponse } from './standings';
 
 function toPlayer(entry: Entry | null): BracketPlayer | null {
   if (!entry) return null;
@@ -75,6 +76,20 @@ export class BracketsService {
       tournamentStatus: tournament.status,
       rounds: matches.reduce((max, m) => Math.max(max, m.round), 0),
       matches: matches.map(toBracketMatch),
+    };
+  }
+
+  /**
+   * Thứ hạng cuối của giải: GET /tournaments/:id/standings.
+   * Tính từ nhánh khi gọi (không lưu CSDL); rỗng khi chung kết chưa xong.
+   * Gọi getBracket nên giải nháp tự trả 404 cho người ngoài như các API đọc khác.
+   */
+  async getStandings(tournamentId: number, viewer?: AuthUser): Promise<StandingsResponse> {
+    const bracket = await this.getBracket(tournamentId, viewer);
+    return {
+      tournamentId,
+      tournamentStatus: bracket.tournamentStatus,
+      items: computeStandings(bracket),
     };
   }
 
