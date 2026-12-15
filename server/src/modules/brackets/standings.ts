@@ -109,14 +109,13 @@ export function computeStandings(bracket: BracketResponse): StandingRow[] {
 
   const rows: StandingRow[] = [];
   const finalWinner = final.winnerEntryId;
-  const runnerUp = final.player1?.entryId === finalWinner ? final.player2!.entryId : final.player1!.entryId;
+  const runnerUp =
+    final.player1?.entryId === finalWinner ? final.player2!.entryId : final.player1!.entryId;
   rows.push(toRow(finalWinner, 1, '1'), toRow(runnerUp, 2, '2'));
   let placed = 2;
 
   const byGroup = (row: StandingRow) =>
-    row.wins * 10_000 +
-    (row.gamesWon - row.gamesLost) * 100 +
-    row.gamesWon;
+    row.wins * 10_000 + (row.gamesWon - row.gamesLost) * 100 + row.gamesWon;
 
   for (let round = bracket.rounds - 1; round >= 1; round--) {
     const losers = bracket.matches
@@ -128,7 +127,9 @@ export function computeStandings(bracket: BracketResponse): StandingRow[] {
           m.player2 &&
           m.winnerEntryId !== null,
       )
-      .map((m) => (m.winnerEntryId === m.player1!.entryId ? m.player2!.entryId : m.player1!.entryId));
+      .map((m) =>
+        m.winnerEntryId === m.player1!.entryId ? m.player2!.entryId : m.player1!.entryId,
+      );
     if (losers.length === 0) continue;
     const groupRank = placed + 1;
     const label =

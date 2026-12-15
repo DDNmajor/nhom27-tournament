@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { EntriesService } from '../entries/entries.service';
@@ -124,7 +129,9 @@ export class BracketsService {
 
       const entries = await this.entries.findEligibleForBracket(tournamentId);
       if (entries.length < 2) {
-        throw new BadRequestException('Cần ít nhất 2 người đã duyệt và đã check-in để bắt đầu giải');
+        throw new BadRequestException(
+          'Cần ít nhất 2 người đã duyệt và đã check-in để bắt đầu giải',
+        );
       }
 
       // seed = chỉ số + 1: findEligibleForBracket đã sắp hạt giống trước, rồi đến thứ tự đăng ký.
@@ -164,7 +171,9 @@ export class BracketsService {
 
       await manager.update(Tournament, { id: tournamentId }, { status: TournamentStatus.Ongoing });
       this.afterCommit.run(manager, () => {
-        this.realtime.emitToTournament(tournamentId, RealtimeEvent.BracketUpdated, { tournamentId });
+        this.realtime.emitToTournament(tournamentId, RealtimeEvent.BracketUpdated, {
+          tournamentId,
+        });
         this.realtime.emitToTournament(tournamentId, RealtimeEvent.TournamentUpdated, {
           tournamentId,
           status: TournamentStatus.Ongoing,
