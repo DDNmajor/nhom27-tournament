@@ -1,11 +1,17 @@
-import { Injectable, NotFoundException, NotImplementedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, Repository } from 'typeorm';
+import { DataSource, EntityManager, Repository } from 'typeorm';
+import { EntriesService } from '../entries/entries.service';
 import type { Entry } from '../entries/entry.entity';
 import { Match, MatchStatus } from '../matches/match.entity';
 import type { AuthUser } from '../auth/auth-user';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { RealtimeEvent } from '../realtime/realtime-events';
 import { assertVisibleTournament } from '../tournaments/tournament-access';
-import { Tournament } from '../tournaments/tournament.entity';
+import { Tournament, TournamentFormat, TournamentStatus } from '../tournaments/tournament.entity';
+import { TOURNAMENT_STATUS_LABEL } from '../tournaments/tournament-status';
+import { AfterCommit } from './after-commit';
+import { bracketSize, generateSingleElimination } from './bracket.generator';
 import type { BracketMatch, BracketPlayer, BracketResponse } from './bracket.types';
 
 function toPlayer(entry: Entry | null): BracketPlayer | null {
@@ -46,6 +52,10 @@ export class BracketsService {
   constructor(
     @InjectRepository(Match) private readonly matches: Repository<Match>,
     @InjectRepository(Tournament) private readonly tournaments: Repository<Tournament>,
+    private readonly dataSource: DataSource,
+    private readonly entries: EntriesService,
+    private readonly realtime: RealtimeGateway,
+    private readonly afterCommit: AfterCommit,
   ) {}
 
   async getBracket(tournamentId: number, viewer?: AuthUser): Promise<BracketResponse> {
@@ -70,19 +80,83 @@ export class BracketsService {
 
   /**
    * Bắt đầu giải: POST /tournaments/:id/bracket (nút "Bắt đầu giải" của Lợi).
-   * Chỉ chạy khi giải đang check-in và chưa có nhánh. Trả về nhánh vừa sinh, cùng dạng GET.
-   *
-   * TODO(Dũng, PR feat/start-tournament):
-   * - lấy người vào nhánh bằng EntriesService.findEligibleForBracket (đã duyệt + đã check-in,
-   *   sắp theo hạt giống), gọi generateSingleElimination (bracket.generator.ts). Entry.seed có thể
-   *   null (chưa xếp hạt giống): đánh số tiếp sau người có hạt giống, theo thứ tự đăng ký, vì
-   *   SeededEntry.seed bắt buộc là số;
-   * - trong một transaction: lưu các Match (bestOf từng trận), nối nextMatchId / nextMatchSlot,
-   *   chuyển giải check_in → ongoing;
-   * - phát RealtimeEvent.BracketUpdated và TournamentUpdated (docs/realtime.md).
+   * Trong một transaction (có khóa hàng giải): kiểm tra giải đang check-in, thể thức loại trực tiếp,
+   * chưa có nhánh, ít nhất 2 người đã duyệt và đã check-in; lưu các trận từ chung kết ngược về vòng 1
+   * (nối nextMatchId / nextMatchSlot, bestOf từng trận, trạng thái từng trận kể cả bye); chuyển giải
+   * check_in → ongoing. Sự kiện BracketUpdated + TournamentUpdated chỉ phát sau khi commit.
+   * Người chưa có hạt giống xếp sau theo thứ tự danh sách đã sắp (findEligibleForBracket), seed = chỉ số + 1.
    */
   async generate(tournamentId: number): Promise<BracketResponse> {
-    throw new NotImplementedException(`Chưa làm: sinh nhánh cho giải #${tournamentId}`);
+    await this.dataSource.transaction(async (manager) => {
+      const tournament = await manager.findOne(Tournament, {
+        where: { id: tournamentId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!tournament) throw new NotFoundException(`Không tìm thấy giải #${tournamentId}`);
+      if (tournament.status !== TournamentStatus.CheckIn) {
+        throw new ConflictException(
+          `Chỉ bắt đầu được giải đang check-in. Trạng thái hiện tại: "${TOURNAMENT_STATUS_LABEL[tournament.status]}"`,
+        );
+      }
+      if (tournament.format !== TournamentFormat.SingleElimination) {
+        throw new ConflictException(
+          'Chưa hỗ trợ sinh nhánh cho thể thức này. Hãy đổi sang loại trực tiếp rồi bắt đầu lại',
+        );
+      }
+      if (await manager.existsBy(Match, { tournamentId })) {
+        throw new ConflictException('Giải đã có nhánh đấu');
+      }
+
+      const entries = await this.entries.findEligibleForBracket(tournamentId);
+      if (entries.length < 2) {
+        throw new BadRequestException('Cần ít nhất 2 người đã duyệt và đã check-in để bắt đầu giải');
+      }
+
+      // seed = chỉ số + 1: findEligibleForBracket đã sắp hạt giống trước, rồi đến thứ tự đăng ký.
+      const planned = generateSingleElimination(
+        entries.map((entry, index) => ({ entryId: entry.id, seed: index + 1 })),
+        tournament,
+      );
+      const bySlot = new Map<string, Match>();
+      for (let round = Math.log2(bracketSize(entries.length)); round >= 1; round--) {
+        const rows = planned
+          .filter((m) => m.round === round)
+          .map((m) => {
+            const row = new Match();
+            row.tournamentId = tournamentId;
+            row.round = m.round;
+            row.position = m.position;
+            row.bestOf = m.bestOf;
+            row.player1Id = m.player1EntryId;
+            row.player2Id = m.player2EntryId;
+            row.winnerId = null;
+            row.nextMatchId = null;
+            row.nextMatchSlot = null;
+            if (m.next) {
+              row.nextMatchId = bySlot.get(`${m.next.round}:${m.next.position}`)!.id;
+              row.nextMatchSlot = m.next.slot;
+            }
+            if (row.player1Id !== null && row.player2Id !== null) row.status = MatchStatus.Ready;
+            else if (m.round === 1) {
+              row.status = MatchStatus.Completed; // bye: thắng luôn, không tỉ số, đã có mặt ở vòng 2
+              row.winnerId = row.player1Id;
+            } else row.status = MatchStatus.Pending;
+            return row;
+          });
+        const saved = await manager.save(Match, rows);
+        for (const row of saved) bySlot.set(`${row.round}:${row.position}`, row);
+      }
+
+      await manager.update(Tournament, { id: tournamentId }, { status: TournamentStatus.Ongoing });
+      this.afterCommit.run(manager, () => {
+        this.realtime.emitToTournament(tournamentId, RealtimeEvent.BracketUpdated, { tournamentId });
+        this.realtime.emitToTournament(tournamentId, RealtimeEvent.TournamentUpdated, {
+          tournamentId,
+          status: TournamentStatus.Ongoing,
+        });
+      });
+    });
+    return this.getBracket(tournamentId);
   }
 
   /**

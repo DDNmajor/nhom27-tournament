@@ -1,6 +1,13 @@
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import type { EntityManager, Repository } from 'typeorm';
 import type { Entry } from '../entries/entry.entity';
+import { EntriesService } from '../entries/entries.service';
 import { Match, MatchStatus } from '../matches/match.entity';
-import { toBracketMatch } from './brackets.service';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { RealtimeEvent } from '../realtime/realtime-events';
+import { Tournament, TournamentFormat, TournamentStatus } from '../tournaments/tournament.entity';
+import { AfterCommit } from './after-commit';
+import { BracketsService, toBracketMatch } from './brackets.service';
 
 function player(id: number): Entry {
   return { id, userId: 100 + id, seed: id, user: { displayName: `Người ${id}` } } as Entry;
@@ -53,16 +60,160 @@ describe('toBracketMatch', () => {
   });
 });
 
-// Các ca kiểm thử cho phần Dũng làm ở PR sau (feat/start-tournament).
+interface SetupOptions {
+  tournament?: Partial<Tournament> | null;
+  entries?: { id: number; seed: number | null }[];
+  matches?: Match[];
+}
+
+function setupService(opts: SetupOptions = {}) {
+  const tournament =
+    opts.tournament === null
+      ? null
+      : Object.assign(new Tournament(), {
+          id: 7,
+          organizerId: 1,
+          format: TournamentFormat.SingleElimination,
+          status: TournamentStatus.CheckIn,
+          bestOf: 3,
+          bestOfOverrides: { final: 5 },
+          ...opts.tournament,
+        });
+  const rows: Match[] = [...(opts.matches ?? [])];
+  let nextId = 1000;
+
+  const manager = {
+    findOne: jest.fn(async (entity: unknown, options: { where: { id: number } }) => {
+      if (entity === Tournament) return tournament ? Object.assign(new Tournament(), tournament) : null;
+      const row = rows.find((m) => m.id === options.where.id);
+      return row ? Object.assign(new Match(), row) : null;
+    }),
+    existsBy: jest.fn(async () => rows.length > 0),
+    save: jest.fn(async (_entity: unknown, list: Partial<Match>[]) => {
+      const saved = list.map((m) => Object.assign(new Match(), m, { id: nextId++ }));
+      rows.push(...saved);
+      return saved;
+    }),
+    update: jest.fn(async (entity: unknown, where: { id: number }, data: object) => {
+      const target = entity === Tournament ? tournament : rows.find((m) => m.id === where.id);
+      Object.assign(target!, data);
+    }),
+  };
+  const transaction = jest.fn((work: (m: EntityManager) => Promise<unknown>) =>
+    work(manager as unknown as EntityManager),
+  );
+  const findEligibleForBracket = jest.fn(async () => (opts.entries ?? []) as Entry[]);
+  const emit = jest.fn();
+  // Giả lập commit: việc xếp hàng chỉ chạy khi test gọi commit().
+  const queued: (() => void)[] = [];
+  const commit = () => queued.splice(0).forEach((task) => task());
+  const afterCommit = { run: jest.fn((_m: EntityManager, task: () => void) => queued.push(task)) };
+
+  const service = new BracketsService(
+    { find: jest.fn(async () => rows) } as unknown as Repository<Match>,
+    { findOneBy: jest.fn(async () => tournament) } as unknown as Repository<Tournament>,
+    { transaction } as unknown as import('typeorm').DataSource,
+    { findEligibleForBracket } as unknown as EntriesService,
+    { emitToTournament: emit } as unknown as RealtimeGateway,
+    afterCommit as unknown as AfterCommit,
+  );
+  return { service, tournament, rows, manager, transaction, findEligibleForBracket, emit, commit };
+}
+
+const seededEntries = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({ id: 101 + i, seed: i + 1 }));
+
 describe('BracketsService.generate (POST /tournaments/:id/bracket)', () => {
-  it.todo('giải không ở trạng thái check_in → 409');
-  it.todo('giải đã có nhánh → 409');
-  it.todo('ít hơn 2 người đã duyệt và check-in → 400');
-  it.todo('lưu đủ trận, nối nextMatchId / nextMatchSlot, ghi bestOf từng trận');
-  it.todo('trận bye lưu completed, người được bye đã có mặt ở vòng 2');
-  it.todo('chuyển giải check_in → ongoing và phát BracketUpdated + TournamentUpdated');
+  const rowAt = (rows: Match[], round: number, position: number) =>
+    rows.find((m) => m.round === round && m.position === position)!;
+
+  it('không có giải → 404', async () => {
+    const { service } = setupService({ tournament: null });
+    await expect(service.generate(7)).rejects.toThrow(NotFoundException);
+  });
+
+  it.each([TournamentStatus.Draft, TournamentStatus.Registration, TournamentStatus.Ongoing, TournamentStatus.Finished])(
+    'giải đang %s (không phải check_in) → 409, không lưu gì',
+    async (status) => {
+      const { service, manager } = setupService({ tournament: { status }, entries: seededEntries(4) });
+      await expect(service.generate(7)).rejects.toThrow(ConflictException);
+      expect(manager.save).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([TournamentFormat.DoubleElimination, TournamentFormat.RoundRobin])(
+    'thể thức %s chưa hỗ trợ → 409',
+    async (format) => {
+      const { service } = setupService({ tournament: { format }, entries: seededEntries(4) });
+      await expect(service.generate(7)).rejects.toThrow(ConflictException);
+    },
+  );
+
+  it('giải đã có nhánh → 409', async () => {
+    const { service } = setupService({ matches: [match()], entries: seededEntries(4) });
+    await expect(service.generate(7)).rejects.toThrow(ConflictException);
+  });
+
+  it.each([0, 1])('%i người đã duyệt và check-in → 400, giải giữ nguyên check_in', async (n) => {
+    const { service, tournament } = setupService({ entries: seededEntries(n) });
+    await expect(service.generate(7)).rejects.toThrow(BadRequestException);
+    expect(tournament!.status).toBe(TournamentStatus.CheckIn);
+  });
+
+  it('khóa hàng giải trước khi kiểm tra, để bấm hai lần không sinh hai nhánh', async () => {
+    const { service, manager } = setupService({ entries: seededEntries(4) });
+    await service.generate(7);
+    expect(manager.findOne).toHaveBeenCalledWith(Tournament, {
+      where: { id: 7 },
+      lock: { mode: 'pessimistic_write' },
+    });
+    await expect(service.generate(7)).rejects.toThrow(ConflictException);
+  });
+
+  it('5 người: 7 trận, nối đúng trận kế tiếp, ghi bestOf và trạng thái từng trận', async () => {
+    const { service, rows } = setupService({ entries: seededEntries(5) });
+    await service.generate(7);
+    expect(rows).toHaveLength(7);
+    for (const m of rows.filter((r) => r.round < 3)) {
+      expect(m.tournamentId).toBe(7);
+      expect(m.nextMatchId).toBe(rowAt(rows, m.round + 1, Math.floor(m.position / 2)).id);
+      expect(m.nextMatchSlot).toBe((m.position % 2) + 1);
+      expect(m.bestOf).toBe(3);
+    }
+    expect(rowAt(rows, 3, 0)).toMatchObject({ bestOf: 5, nextMatchId: null, nextMatchSlot: null });
+    // Bye: xong luôn, không tỉ số.
+    expect(rowAt(rows, 1, 0)).toMatchObject({ player1Id: 101, player2Id: null, winnerId: 101, status: MatchStatus.Completed });
+    expect(rowAt(rows, 1, 0).score1 ?? null).toBeNull();
+    expect(rowAt(rows, 1, 1)).toMatchObject({ player1Id: 104, player2Id: 105, status: MatchStatus.Ready });
+    expect(rowAt(rows, 1, 1).winnerId ?? null).toBeNull();
+    expect(rowAt(rows, 2, 0)).toMatchObject({ player1Id: 101, player2Id: null, status: MatchStatus.Pending });
+    // Hai người cùng được bye gặp nhau ở vòng 2 → đấu được ngay.
+    expect(rowAt(rows, 2, 1)).toMatchObject({ player1Id: 102, player2Id: 103, status: MatchStatus.Ready });
+  });
+
+  it('người chưa có hạt giống, hoặc trùng hạt giống, xếp theo thứ tự danh sách đã sắp', async () => {
+    const { service, rows } = setupService({
+      entries: [{ id: 101, seed: 5 }, { id: 102, seed: 5 }, { id: 103, seed: null }, { id: 104, seed: null }],
+    });
+    await service.generate(7);
+    const pairs = [0, 1].map((p) => [rowAt(rows, 1, p).player1Id, rowAt(rows, 1, p).player2Id]);
+    expect(pairs).toEqual([[101, 104], [102, 103]]);
+  });
+
+  it('chuyển giải sang ongoing và phát BracketUpdated + TournamentUpdated sau commit', async () => {
+    const { service, tournament, emit, commit } = setupService({ entries: seededEntries(2) });
+    await service.generate(7);
+    expect(tournament!.status).toBe(TournamentStatus.Ongoing);
+    expect(emit).not.toHaveBeenCalled();
+    commit();
+    expect(emit.mock.calls).toEqual([
+      [7, RealtimeEvent.BracketUpdated, { tournamentId: 7 }],
+      [7, RealtimeEvent.TournamentUpdated, { tournamentId: 7, status: TournamentStatus.Ongoing }],
+    ]);
+  });
 });
 
+// Các ca kiểm thử cho phần Dũng làm ở PR sau (feat/start-tournament).
 describe('BracketsService.advanceWinner (Hòa gọi khi trận có kết quả)', () => {
   it.todo('đưa người thắng vào đúng ô nextMatchSlot của trận kế tiếp');
   it.todo('trận kế tiếp đủ hai người → ready');
