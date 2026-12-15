@@ -213,11 +213,88 @@ describe('BracketsService.generate (POST /tournaments/:id/bracket)', () => {
   });
 });
 
-// Các ca kiểm thử cho phần Dũng làm ở PR sau (feat/start-tournament).
 describe('BracketsService.advanceWinner (Hòa gọi khi trận có kết quả)', () => {
-  it.todo('đưa người thắng vào đúng ô nextMatchSlot của trận kế tiếp');
-  it.todo('trận kế tiếp đủ hai người → ready');
-  it.todo('trận chung kết xong → giải finished, không có trận kế tiếp');
-  it.todo('trận chưa completed hoặc chưa có winnerId → báo lỗi');
-  it.todo('chạy trong transaction của người gọi khi truyền EntityManager');
+  const ongoing = { status: TournamentStatus.Ongoing };
+  const done = (o: Partial<Match> = {}) =>
+    match({ id: 1, tournamentId: 7, status: MatchStatus.Completed, winnerId: 2, score1: 0, score2: 2, ...o });
+  const next = (o: Partial<Match> = {}) =>
+    match({ id: 9, tournamentId: 7, round: 2, player1Id: null, player1: null, player2Id: null, player2: null,
+      status: MatchStatus.Pending, nextMatchId: null, nextMatchSlot: null, ...o });
+
+  it.each([[1, 'player1Id'], [2, 'player2Id']] as const)(
+    'đưa người thắng vào ô %i của trận kế tiếp, chưa đủ người thì vẫn pending',
+    async (slot, field) => {
+      const { service, rows, emit, commit } = setupService({
+        tournament: ongoing, matches: [done({ nextMatchSlot: slot }), next()],
+      });
+      await service.advanceWinner(1);
+      expect(rows[1]).toMatchObject({ [field]: 2, status: MatchStatus.Pending });
+      commit();
+      expect(emit.mock.calls).toEqual([[7, RealtimeEvent.MatchUpdated, { matchId: 9, status: MatchStatus.Pending }]]);
+    },
+  );
+
+  it('trận kế tiếp đủ hai người → ready; đọc trận kế tiếp có khóa, chỉ ghi ô của mình', async () => {
+    const { service, rows, manager } = setupService({
+      tournament: ongoing, matches: [done(), next({ player2Id: 3 })],
+    });
+    await service.advanceWinner(1);
+    expect(rows[1]).toMatchObject({ player1Id: 2, player2Id: 3, status: MatchStatus.Ready });
+    expect(manager.findOne).toHaveBeenCalledWith(Match, { where: { id: 9 }, lock: { mode: 'pessimistic_write' } });
+    expect(manager.update).toHaveBeenCalledWith(Match, { id: 9 }, { player1Id: 2, status: MatchStatus.Ready });
+  });
+
+  it('gọi lại lần hai → không đổi trận kế tiếp đang chờ xác nhận', async () => {
+    const { service, rows, manager } = setupService({
+      tournament: ongoing,
+      matches: [done(), next({ player1Id: 2, player2Id: 3, status: MatchStatus.AwaitingConfirmation })],
+    });
+    await service.advanceWinner(1);
+    expect(rows[1].status).toBe(MatchStatus.AwaitingConfirmation);
+    expect(manager.update).not.toHaveBeenCalled();
+  });
+
+  it('ô của trận kế tiếp đã có người khác → 409', async () => {
+    const { service } = setupService({ tournament: ongoing, matches: [done(), next({ player1Id: 5 })] });
+    await expect(service.advanceWinner(1)).rejects.toThrow(ConflictException);
+  });
+
+  it('chung kết xong → giải finished, phát TournamentUpdated sau commit', async () => {
+    const { service, tournament, emit, commit } = setupService({
+      tournament: ongoing, matches: [done({ nextMatchId: null, nextMatchSlot: null })],
+    });
+    await service.advanceWinner(1);
+    expect(tournament!.status).toBe(TournamentStatus.Finished);
+    expect(emit).not.toHaveBeenCalled();
+    commit();
+    expect(emit.mock.calls).toEqual([
+      [7, RealtimeEvent.TournamentUpdated, { tournamentId: 7, status: TournamentStatus.Finished }],
+    ]);
+  });
+
+  it('trận vòng bảng (có groupNo) xong thì không kết thúc giải', async () => {
+    const { service, tournament } = setupService({
+      tournament: ongoing, matches: [done({ groupNo: 1, nextMatchId: null, nextMatchSlot: null })],
+    });
+    await service.advanceWinner(1);
+    expect(tournament!.status).toBe(TournamentStatus.Ongoing);
+  });
+
+  it('không có trận → 404', async () => {
+    await expect(setupService({ tournament: ongoing }).service.advanceWinner(1)).rejects.toThrow(NotFoundException);
+  });
+
+  it.each([{ status: MatchStatus.Ready }, { winnerId: null }])('trận chưa có kết quả %j → 409', async (o) => {
+    const { service } = setupService({ tournament: ongoing, matches: [done(o), next()] });
+    await expect(service.advanceWinner(1)).rejects.toThrow(ConflictException);
+  });
+
+  it('truyền EntityManager thì dùng transaction của người gọi, không thì tự mở', async () => {
+    const a = setupService({ tournament: ongoing, matches: [done(), next()] });
+    await a.service.advanceWinner(1, a.manager as unknown as EntityManager);
+    expect(a.transaction).not.toHaveBeenCalled();
+    const b = setupService({ tournament: ongoing, matches: [done(), next()] });
+    await b.service.advanceWinner(1);
+    expect(b.transaction).toHaveBeenCalledTimes(1);
+  });
 });

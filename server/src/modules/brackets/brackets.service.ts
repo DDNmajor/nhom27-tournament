@@ -165,15 +165,69 @@ export class BracketsService {
    * Hòa gọi hàm này ngay sau khi đã ghi kết quả trận (status = completed, winnerId có giá trị),
    * cả khi hai bên xác nhận tỉ số lẫn khi ban tổ chức phân xử. Đang trong transaction thì truyền
    * `manager` để việc đẩy người thắng cùng commit / rollback với việc ghi kết quả.
-   * Hàm tự phát sự kiện realtime cho trận kế tiếp và cho giải (khi chung kết xong).
+   * Hàm tự phát sự kiện realtime cho trận kế tiếp và cho giải (khi chung kết xong), nhưng chỉ
+   * sau khi transaction commit (xem AfterCommit).
    *
-   * TODO(Dũng, PR feat/start-tournament): hiện chưa làm gì. Sẽ làm:
-   * - điền winnerId vào ô nextMatchSlot của trận kế tiếp; đủ hai người thì trận đó → ready;
-   * - trận chung kết (không có trận kế tiếp) xong → giải ongoing → finished;
-   * - báo lỗi nếu trận chưa completed hoặc chưa có winnerId.
+   * Trận kế tiếp được đọc có khóa `pessimistic_write`: hai bán kết xong cùng lúc không ghi đè nhau.
+   * Trận chung kết (không có trận kế tiếp, thuộc nhánh loại trực tiếp) xong → giải ongoing → finished.
    */
   async advanceWinner(matchId: number, manager?: EntityManager): Promise<void> {
-    void matchId;
-    void manager;
+    if (manager) {
+      await this.advanceWinnerInTransaction(matchId, manager);
+      return;
+    }
+    await this.dataSource.transaction((tx) => this.advanceWinnerInTransaction(matchId, tx));
+  }
+
+  private async advanceWinnerInTransaction(matchId: number, manager: EntityManager): Promise<void> {
+    const match = await manager.findOne(Match, { where: { id: matchId } });
+    if (!match) throw new NotFoundException(`Không tìm thấy trận #${matchId}`);
+    if (match.status !== MatchStatus.Completed || match.winnerId === null) {
+      throw new ConflictException('Trận chưa có kết quả để đẩy người thắng đi tiếp');
+    }
+
+    if (match.nextMatchId !== null) {
+      const { winnerId } = match;
+      const slot = match.nextMatchSlot ?? 1;
+      const next = await manager.findOne(Match, {
+        where: { id: match.nextMatchId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!next) throw new NotFoundException(`Không tìm thấy trận kế tiếp #${match.nextMatchId}`);
+      const occupant = slot === 2 ? next.player2Id : next.player1Id;
+      if (occupant === winnerId) return; // đã đẩy người thắng rồi: không ghi, không phát
+      if (occupant !== null) {
+        throw new ConflictException(`Ô ${slot} của trận kế tiếp đã có người #${occupant}`);
+      }
+      const other = slot === 2 ? next.player1Id : next.player2Id;
+      const status = other !== null ? MatchStatus.Ready : MatchStatus.Pending;
+      const update: Partial<Pick<Match, 'player1Id' | 'player2Id' | 'status'>> = { status };
+      if (slot === 2) update.player2Id = winnerId;
+      else update.player1Id = winnerId;
+      await manager.update(Match, { id: next.id }, update);
+      this.afterCommit.run(manager, () => {
+        this.realtime.emitToTournament(next.tournamentId, RealtimeEvent.MatchUpdated, {
+          matchId: next.id,
+          status,
+        });
+      });
+      return;
+    }
+
+    // Không có trận kế tiếp: chung kết (hoặc trận vòng bảng). Chỉ kết thúc giải khi thuộc nhánh loại trực tiếp.
+    if (match.groupNo !== null) return;
+    const tournament = await manager.findOne(Tournament, {
+      where: { id: match.tournamentId },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!tournament) throw new NotFoundException(`Không tìm thấy giải #${match.tournamentId}`);
+    if (tournament.status !== TournamentStatus.Ongoing) return;
+    await manager.update(Tournament, { id: tournament.id }, { status: TournamentStatus.Finished });
+    this.afterCommit.run(manager, () => {
+      this.realtime.emitToTournament(tournament.id, RealtimeEvent.TournamentUpdated, {
+        tournamentId: tournament.id,
+        status: TournamentStatus.Finished,
+      });
+    });
   }
 }
