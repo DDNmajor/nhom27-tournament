@@ -6,6 +6,8 @@ Bản nháp ngày 05/12/2026, cập nhật 06/12/2026 theo các tính năng P0 �
 ```mermaid
 erDiagram
   USERS |o--o{ TOURNAMENTS : "tổ chức"
+  USERS ||--o{ NOTIFICATIONS : "nhận"
+  USERS ||--o{ IMAGES : "tải lên"
   USERS ||--o{ ENTRIES : "đăng ký"
   TOURNAMENTS ||--o{ ENTRIES : "có"
   TOURNAMENTS ||--o{ MATCHES : "gồm"
@@ -73,6 +75,22 @@ erDiagram
     int score2
     datetime createdAt
   }
+  NOTIFICATIONS {
+    int id PK
+    int userId FK
+    enum type
+    varchar message
+    varchar link
+    datetime readAt
+    datetime createdAt
+  }
+  IMAGES {
+    uuid id PK
+    int ownerId FK
+    varchar mime
+    mediumblob data
+    datetime createdAt
+  }
 ```
 
 Các bảng đều có thêm `createdAt` / `updatedAt` (lược bớt trên sơ đồ cho gọn).
@@ -86,6 +104,8 @@ Các bảng đều có thêm `createdAt` / `updatedAt` (lược bớt trên sơ 
 | `entries`       | Lượt đăng ký của một người vào một giải | Mỗi người chỉ đăng ký 1 lần/giải. `status`: pending / approved / rejected. `checkedInAt` null = chưa check-in. `seed` 1 = mạnh nhất. Đấu theo đội (P1): `teamName` + `teamMembers` (mảng tên dạng chữ), đấu cá nhân thì null.                                                          |
 | `matches`       | Một trận trong nhánh đấu                | Người chơi trỏ tới `entries`, không trỏ thẳng `users`. `nextMatch` + `nextMatchSlot` (1/2): người thắng đi tiếp vào trận nào, ô nào. `groupNo` chỉ dùng cho vòng bảng. `bestOf` ghi lúc sinh nhánh.                                                                                    |
 | `match_reports` | Tỉ số mỗi người chơi tự báo             | Hai báo cáo khớp nhau → ghi vào `matches`, `status = completed`. Lệch nhau → `status = disputed`, ban tổ chức phân xử.                                                                                                                                                                 |
+| `notifications` | Thông báo của từng người                | `readAt` null = chưa đọc. `link` là trang mở khi bấm vào. Xem [docs/notifications.md](notifications.md).                                                                                                                                                                               |
+| `images`        | Ảnh tải lên (ảnh bìa)                   | Lưu nội dung ảnh trong `data`. `tournaments.coverUrl` trỏ tới `/api/uploads/<id>`.                                                                                                                                                                                                     |
 
 ## Trạng thái trận đấu (`matches.status`)
 

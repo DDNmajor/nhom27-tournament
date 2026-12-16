@@ -116,11 +116,12 @@ update(@CurrentUser() user: AuthUser) {}  // nhớ viết: import type { AuthUse
 
 **API đọc đã chạy với dữ liệu mẫu** (dạng dữ liệu và quy ước trong từng file):
 
-| API                                    | Tài liệu                           | Ai dùng          |
-| -------------------------------------- | ---------------------------------- | ---------------- |
-| `GET /api/tournaments/:id/bracket`     | [docs/bracket.md](docs/bracket.md) | Dũng, Hòa, Khánh |
-| `GET /api/tournaments/:id/entries`     | [docs/entries.md](docs/entries.md) | Lợi, Khánh, Dũng |
-| `GET /api/users/:id` (hồ sơ công khai) | [docs/entries.md](docs/entries.md) | Khánh, Huy       |
+| API                                      | Tài liệu                                       | Ai dùng          |
+| ---------------------------------------- | ---------------------------------------------- | ---------------- |
+| `GET /api/tournaments/:id/bracket`       | [docs/bracket.md](docs/bracket.md)             | Dũng, Hòa, Khánh |
+| `GET /api/tournaments/:id/entries`       | [docs/entries.md](docs/entries.md)             | Lợi, Khánh, Dũng |
+| `GET /api/users/:id` (hồ sơ công khai)   | [docs/entries.md](docs/entries.md)             | Khánh, Huy       |
+| `GET /api/me/notifications`, ảnh tải lên | [docs/notifications.md](docs/notifications.md) | Lợi, Dũng, Huy   |
 
 **Realtime:** danh sách sự kiện, cách phát ở server và cách nghe ở client trong
 [docs/realtime.md](docs/realtime.md). Trang giải và tab Nhánh đấu đã nghe sẵn; server phát là tự

@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import type { Repository } from 'typeorm';
 import type { AuthUser } from '../auth/auth-user';
+import type { NotificationsService } from '../notifications/notifications.service';
 import type { RealtimeGateway } from '../realtime/realtime.gateway';
 import { UserRole } from '../users/user.entity';
 import type { CreateTournamentDto } from './dto/create-tournament.dto';
@@ -58,11 +59,13 @@ function setup(stored: Tournament | null = tournament(), approvedEntries = 0) {
     delete: jest.fn(async () => ({ affected: 1 })),
   };
   const realtime = { emitToTournament: jest.fn() };
+  const notifications = { checkInOpened: jest.fn(async () => undefined) };
   const service = new TournamentsService(
     repo as unknown as Repository<Tournament>,
     realtime as unknown as RealtimeGateway,
+    notifications as unknown as NotificationsService,
   );
-  return { service, repo, realtime };
+  return { service, repo, realtime, notifications };
 }
 
 /** DTO giống sau ValidationPipe: khóa không gửi vẫn có mặt với giá trị undefined. */
@@ -269,6 +272,16 @@ describe('TournamentsService.changeStatus', () => {
       tournamentId: 7,
       status: TournamentStatus.Registration,
     });
+  });
+
+  it('chỉ khi mở check-in mới gửi thông báo cho người đã được duyệt', async () => {
+    const opening = setup();
+    await opening.service.changeStatus(7, TournamentStatus.Registration);
+    expect(opening.notifications.checkInOpened).not.toHaveBeenCalled();
+
+    const { service, notifications } = setup(tournament({ status: TournamentStatus.Registration }));
+    await service.changeStatus(7, TournamentStatus.CheckIn);
+    expect(notifications.checkInOpened).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }));
   });
 
   it('sai bước → 409, không lưu, không phát sự kiện', async () => {

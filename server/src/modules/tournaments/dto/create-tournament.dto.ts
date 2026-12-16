@@ -16,6 +16,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { isImagePath } from '../../images/image-type';
 import { BEST_OF_VALUES, type BestOf } from '../best-of';
 import { TournamentFormat } from '../tournament.entity';
 
@@ -121,8 +122,12 @@ export class CreateTournamentDto {
   @Type(() => BestOfOverridesDto)
   bestOfOverrides?: BestOfOverridesDto | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Link ảnh, hoặc đường dẫn /api/uploads/<id> trả về từ POST /uploads',
+  })
   @IsOptional()
+  @ValidateIf((dto: { coverUrl?: unknown }) => !isImagePath(dto.coverUrl))
   @IsUrl()
   coverUrl?: string | null;
 

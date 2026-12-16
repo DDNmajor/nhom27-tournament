@@ -6,7 +6,9 @@ import { AuthModule } from './modules/auth/auth.module';
 import { BracketsModule } from './modules/brackets/brackets.module';
 import { EntriesModule } from './modules/entries/entries.module';
 import { HealthModule } from './modules/health/health.module';
+import { ImagesModule } from './modules/images/images.module';
 import { MatchesModule } from './modules/matches/matches.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { RealtimeModule } from './modules/realtime/realtime.module';
 import { TournamentsModule } from './modules/tournaments/tournaments.module';
 import { UsersModule } from './modules/users/users.module';
@@ -24,6 +26,8 @@ import { UsersModule } from './modules/users/users.module';
     EntriesModule,
     BracketsModule,
     MatchesModule,
+    NotificationsModule,
+    ImagesModule,
   ],
 })
 export class AppModule {}

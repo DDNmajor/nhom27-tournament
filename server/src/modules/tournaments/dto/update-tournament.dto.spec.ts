@@ -67,6 +67,18 @@ describe('UpdateTournamentDto', () => {
     }
   });
 
+  it('ảnh bìa: nhận link ảnh và ảnh đã tải lên, chặn đường dẫn khác', async () => {
+    const uploaded = '/api/uploads/3f2b8c1e-5d4a-4f6b-9c7d-0a1b2c3d4e5f';
+    for (const coverUrl of ['https://example.com/anh.png', uploaded]) {
+      await expect(parse(UpdateTournamentDto, { coverUrl })).resolves.toMatchObject({ coverUrl });
+    }
+    for (const coverUrl of ['/api/auth/me', '/api/uploads/1', `${uploaded}/x`, 'javascript:1', 5]) {
+      await expect(parse(UpdateTournamentDto, { coverUrl })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    }
+  });
+
   it('không đổi được trạng thái hay ban tổ chức qua API sửa → 400', async () => {
     for (const body of [{ status: 'finished' }, { organizerId: 3 }]) {
       await expect(parse(UpdateTournamentDto, body)).rejects.toBeInstanceOf(BadRequestException);
