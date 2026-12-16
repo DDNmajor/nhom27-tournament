@@ -11,6 +11,7 @@ import { DataSource, type EntityManager, type Repository } from 'typeorm';
 import type { AuthUser } from '../auth/auth-user';
 import { BracketsService } from '../brackets/brackets.service';
 import type { Entry } from '../entries/entry.entity';
+import { NotificationsService } from '../notifications/notifications.service';
 import { RealtimeEvent } from '../realtime/realtime-events';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { Tournament, TournamentFormat, TournamentStatus } from '../tournaments/tournament.entity';
@@ -162,6 +163,10 @@ function setupService(initialMatch: Match | null, initialReports: MatchReport[] 
     persistence.events.push('brackets.advanceWinner');
   });
   const brackets = { advanceWinner } as unknown as BracketsService;
+  const notifications = {
+    scoreReported: jest.fn(async () => undefined),
+    matchDisputed: jest.fn(async () => undefined),
+  };
 
   const service = new MatchesService(
     persistence.matchRepo,
@@ -170,8 +175,9 @@ function setupService(initialMatch: Match | null, initialReports: MatchReport[] 
     persistence.dataSource,
     realtime,
     brackets,
+    notifications as unknown as NotificationsService,
   );
-  return { ...persistence, service, emitToTournament, advanceWinner };
+  return { ...persistence, service, emitToTournament, advanceWinner, notifications };
 }
 
 const player1User: AuthUser = { id: 201, displayName: 'Akira', role: UserRole.Player };
@@ -298,6 +304,30 @@ describe('matches', () => {
       });
     });
 
+    it('thông báo: báo lần đầu → đối thủ; lệch → cả hai và ban tổ chức; khớp → không gửi', async () => {
+      const first = setupService(makeMatch());
+      await first.service.reportScore(1, player1User, { score1: 2, score2: 1 });
+      expect(first.notifications.scoreReported).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 1 }),
+        201,
+      );
+      expect(first.notifications.matchDisputed).not.toHaveBeenCalled();
+
+      const report = () => makeReport(1, 1, 201, 'Akira', 2, 0);
+      const awaiting = () => makeMatch({ status: MatchStatus.AwaitingConfirmation });
+      const disputed = setupService(awaiting(), [report()]);
+      await disputed.service.reportScore(1, player2User, { score1: 0, score2: 2 });
+      expect(disputed.notifications.matchDisputed).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 1 }),
+        99,
+      );
+
+      const agreed = setupService(awaiting(), [report()]);
+      await agreed.service.reportScore(1, player2User, { score1: 2, score2: 0 });
+      expect(agreed.notifications.scoreReported).not.toHaveBeenCalled();
+      expect(agreed.notifications.matchDisputed).not.toHaveBeenCalled();
+    });
+
     it('từ chối người ngoài trận (403) và báo trùng lần 2 (409)', async () => {
       const match = makeMatch({ status: MatchStatus.AwaitingConfirmation });
       const firstReport = makeReport(1, 1, 201, 'Akira', 2, 0);
@@ -409,6 +439,7 @@ describe('matches', () => {
         { provide: DataSource, useValue: persistence.dataSource },
         { provide: RealtimeGateway, useValue: { emitToTournament } },
         { provide: BracketsService, useValue: { advanceWinner } },
+        { provide: NotificationsService, useValue: {} },
         { provide: JwtService, useValue: new JwtService({ secret: 'test-secret' }) },
       ],
     }).compile();

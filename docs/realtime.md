@@ -16,6 +16,15 @@ Sự kiện chỉ báo **"có thay đổi"**. Client nhận xong thì gọi lạ
 | `bracket.updated`    | `RealtimeEvent.BracketUpdated`    | `{ tournamentId }`         | Sinh hoặc xóa nhánh                        | Dũng (#15) |
 | `match.updated`      | `RealtimeEvent.MatchUpdated`      | `{ matchId, status }`      | Báo tỉ số, có kết quả, ban tổ chức phân xử | Hòa (#16)  |
 
+Sự kiện gửi riêng cho một người, vào phòng `user:<id>`:
+
+| Sự kiện                | Hằng số                         | Dữ liệu    | Khi nào                                                      | Ai phát   |
+| ---------------------- | ------------------------------- | ---------- | ------------------------------------------------------------ | --------- |
+| `notification.created` | `UserEvent.NotificationCreated` | `{ type }` | Có thông báo mới ([docs/notifications.md](notifications.md)) | Huy (#26) |
+
+Client vào phòng này bằng token đăng nhập; server tự đọc id trong token nên không ai vào được phòng
+của người khác. Các module khác không phát trực tiếp mà gọi `NotificationsService`.
+
 ## Phát ở server
 
 ```ts

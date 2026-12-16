@@ -17,6 +17,7 @@ import {
   TextField,
 } from '../../../components/ui';
 import { bestOfLabel, formatLabel } from '../../../lib/labels';
+import { CoverField, isUploadedCover } from './CoverField';
 import './TournamentForm.css';
 
 // Owner: Lợi (việc #10). Form thông tin giải: trang Tạo giải dùng để tạo, trang Thiết lập truyền
@@ -91,6 +92,7 @@ function localInputToIso(value: string): string | null {
  * đuôi như .com, hoặc là địa chỉ IP) để form báo trước bằng tiếng Việt, khỏi chờ server từ chối.
  */
 function coverUrlError(text: string): string | undefined {
+  if (isUploadedCover(text)) return undefined;
   if (/[\s<>]/.test(text)) return 'Link ảnh không được có dấu cách hoặc ký tự < >';
   let url: URL;
   try {
@@ -218,6 +220,7 @@ export function TournamentForm({
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState(false);
   const [brokenCover, setBrokenCover] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   // Chỉ báo lỗi từng ô sau lần bấm gửi đầu tiên, sau đó cập nhật theo từng lần gõ.
   const errors = triedSubmit ? validate(values) : {};
@@ -283,14 +286,11 @@ export function TournamentForm({
             value={values.rules}
             onChange={(e) => update('rules', e.target.value)}
           />
-          <TextField
-            label="Ảnh bìa"
-            type="url"
-            placeholder="https://..."
-            hint="Dán link ảnh, không bắt buộc."
+          <CoverField
             value={values.coverUrl}
             error={errors.coverUrl}
-            onChange={(e) => update('coverUrl', e.target.value)}
+            onChange={(url) => update('coverUrl', url)}
+            onUploading={setUploading}
           />
           {coverUrl && !coverUrlError(coverUrl) && brokenCover !== coverUrl && (
             <img
@@ -413,7 +413,7 @@ export function TournamentForm({
       {serverError && <Alert tone="error">{serverError}</Alert>}
       {saved && savedMessage && <Alert tone="success">{savedMessage}</Alert>}
       <div className="row">
-        <Button type="submit" variant="primary" loading={submitting}>
+        <Button type="submit" variant="primary" loading={submitting} disabled={uploading}>
           {submitLabel}
         </Button>
         {cancelTo && (

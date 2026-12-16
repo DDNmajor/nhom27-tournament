@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext';
+import { NotificationBell } from '../features/notifications/NotificationBell';
 import { Button } from './ui';
 import './Layout.css';
 
@@ -30,6 +31,7 @@ export default function Layout() {
             <div className="nav-user">
               {user ? (
                 <>
+                  <NotificationBell key={user.id} userId={user.id} />
                   <NavLink to="/me/settings">{user.displayName}</NavLink>
                   <Button
                     size="sm"

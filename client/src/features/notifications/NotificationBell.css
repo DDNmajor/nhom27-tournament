@@ -1,0 +1,146 @@
+/* Owner: Huy (việc #26). Chuông thông báo trên thanh điều hướng. */
+
+.notif {
+  position: relative;
+}
+
+.notif-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.notif-button:hover,
+.notif-button[aria-expanded='true'] {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.notif-count {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: var(--bg);
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+}
+
+.notif-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: 360px;
+  max-height: min(480px, calc(100vh - 80px));
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
+}
+
+.notif-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.notif-read-all {
+  border: 0;
+  padding: 4px 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.notif-read-all:hover {
+  text-decoration: underline;
+}
+
+.notif-empty {
+  margin: 0;
+  padding: 18px 14px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.notif-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notif-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+/* Chuông nằm trong <nav>, nơi Layout.css đặt kiểu chữ hoa cho mọi link; ở đây trả về chữ thường. */
+.app-shell .site-header nav a.notif-item:not(.brand) {
+  display: block;
+  padding: 11px 14px;
+  border-bottom: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.4;
+  text-transform: none;
+}
+
+.app-shell .site-header nav a.notif-item:not(.brand):hover {
+  background: var(--surface-2);
+}
+
+.app-shell .site-header nav a.notif-unread:not(.brand) {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.notif-message,
+.notif-time {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.notif-time {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+/* Màn hình hẹp: bảng thông báo dài hết chiều ngang, không tràn ra ngoài. */
+@media (max-width: 640px) {
+  .notif {
+    position: static;
+  }
+
+  .notif-panel {
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}

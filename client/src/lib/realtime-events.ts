@@ -1,4 +1,4 @@
-import type { MatchStatus, TournamentStatus } from '../api/types';
+import type { MatchStatus, NotificationType, TournamentStatus } from '../api/types';
 
 // Bản sao của server/src/modules/realtime/realtime-events.ts. Sửa một bên thì sửa cả bên kia
 // và docs/realtime.md. Sự kiện chỉ báo "có thay đổi"; nhận xong thì gọi lại API (reload()).
@@ -28,7 +28,26 @@ export type RealtimeHandlers = {
   [E in RealtimeEventName]?: (payload: RealtimeEventPayloads[E]) => void;
 };
 
+/** Sự kiện gửi riêng cho người đang đăng nhập (chuông thông báo). */
+export const UserEvent = {
+  /** Có thông báo mới → tải lại GET /me/notifications. */
+  NotificationCreated: 'notification.created',
+} as const;
+
+export type UserEventName = (typeof UserEvent)[keyof typeof UserEvent];
+
+export interface UserEventPayloads {
+  'notification.created': { type: NotificationType };
+}
+
+/** Các hàm xử lý sự kiện truyền vào useUserRoom. */
+export type UserHandlers = {
+  [E in UserEventName]?: (payload: UserEventPayloads[E]) => void;
+};
+
 export const RoomEvent = {
   Join: 'tournament.join',
   Leave: 'tournament.leave',
+  UserJoin: 'user.join',
+  UserLeave: 'user.leave',
 } as const;
