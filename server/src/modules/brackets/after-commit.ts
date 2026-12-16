@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
+// DataSource / EntityManager phải import thường: Nest dùng class làm token để inject DataSource.
+import { DataSource, EntityManager } from 'typeorm';
 import type {
-  DataSource,
-  EntityManager,
   EntitySubscriberInterface,
   QueryRunner,
   TransactionCommitEvent,
@@ -15,6 +15,9 @@ import type {
  *
  * Hàng đợi gắn theo QueryRunner bằng WeakMap: nhiều lời gọi trong cùng một transaction thì cùng
  * một hàng đợi, mỗi việc chạy đúng một lần theo đúng thứ tự xếp. Rollback thì bỏ hết, không chạy gì.
+ *
+ * Giới hạn: nếu một transaction con (savepoint) rollback nhưng transaction ngoài vẫn commit,
+ * việc đã xếp trong transaction con vẫn chạy. Hiện chưa có chỗ nào dùng transaction lồng nhau.
  */
 @Injectable()
 export class AfterCommit implements EntitySubscriberInterface {

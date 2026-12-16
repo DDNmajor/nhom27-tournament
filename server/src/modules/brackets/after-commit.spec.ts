@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
-import type { DataSource, EntityManager } from 'typeorm';
+import { Test } from '@nestjs/testing';
+import { DataSource, EntityManager } from 'typeorm';
 import { AfterCommit } from './after-commit';
 
 function setup() {
@@ -10,6 +11,17 @@ function setup() {
   const event = { queryRunner } as never;
   return { dataSource, afterCommit, queryRunner, manager, event };
 }
+
+describe('AfterCommit (Nest DI)', () => {
+  it('tạo được từ Test.createTestingModule với DataSource thường', async () => {
+    const dataSource = { subscribers: [] as unknown[] } as unknown as DataSource;
+    const module = await Test.createTestingModule({
+      providers: [{ provide: DataSource, useValue: dataSource }, AfterCommit],
+    }).compile();
+    const afterCommit = module.get(AfterCommit);
+    expect(dataSource.subscribers).toContain(afterCommit);
+  });
+});
 
 describe('AfterCommit', () => {
   it('tự đăng ký làm subscriber của DataSource', () => {
@@ -45,6 +57,19 @@ describe('AfterCommit', () => {
     afterCommit.afterTransactionRollback(event);
     afterCommit.afterTransactionCommit(event);
     expect(task).not.toHaveBeenCalled();
+  });
+
+  it('rollback savepoint khi transaction ngoài còn mở, rồi commit ngoài: việc vẫn chạy 1 lần', () => {
+    const { afterCommit, queryRunner, manager, event } = setup();
+    const task = jest.fn();
+    afterCommit.run(manager, task);
+    // Rollback savepoint bên trong: transaction ngoài vẫn mở.
+    afterCommit.afterTransactionRollback(event);
+    expect(task).not.toHaveBeenCalled();
+    // Commit transaction ngoài.
+    queryRunner.isTransactionActive = false;
+    afterCommit.afterTransactionCommit(event);
+    expect(task).toHaveBeenCalledTimes(1);
   });
 
   it('một việc lỗi thì ghi log, không ném ra và không chặn việc sau', () => {

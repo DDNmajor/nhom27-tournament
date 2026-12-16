@@ -6,8 +6,8 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
-import { EntriesService } from '../entries/entries.service';
-import type { Entry } from '../entries/entry.entity';
+import { Entry } from '../entries/entry.entity';
+import { compareEntries, isEligibleForBracket } from '../entries/entries.service';
 import { Match, MatchStatus } from '../matches/match.entity';
 import type { AuthUser } from '../auth/auth-user';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
@@ -59,7 +59,6 @@ export class BracketsService {
     @InjectRepository(Match) private readonly matches: Repository<Match>,
     @InjectRepository(Tournament) private readonly tournaments: Repository<Tournament>,
     private readonly dataSource: DataSource,
-    private readonly entries: EntriesService,
     private readonly realtime: RealtimeGateway,
     private readonly afterCommit: AfterCommit,
   ) {}
@@ -127,14 +126,16 @@ export class BracketsService {
         throw new ConflictException('Giải đã có nhánh đấu');
       }
 
-      const entries = await this.entries.findEligibleForBracket(tournamentId);
+      const entries = (await manager.find(Entry, { where: { tournamentId } }))
+        .filter(isEligibleForBracket)
+        .sort(compareEntries);
       if (entries.length < 2) {
         throw new BadRequestException(
           'Cần ít nhất 2 người đã duyệt và đã check-in để bắt đầu giải',
         );
       }
 
-      // seed = chỉ số + 1: findEligibleForBracket đã sắp hạt giống trước, rồi đến thứ tự đăng ký.
+      // seed = chỉ số + 1: đã lọc đủ điều kiện, sắp hạt giống trước, rồi đến thứ tự đăng ký.
       const planned = generateSingleElimination(
         entries.map((entry, index) => ({ entryId: entry.id, seed: index + 1 })),
         tournament,

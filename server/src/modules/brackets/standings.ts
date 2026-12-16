@@ -51,7 +51,14 @@ export function computeStandings(bracket: BracketResponse): StandingRow[] {
   if (bracket.format !== TournamentFormat.SingleElimination) return [];
   if (bracket.rounds < 1 || bracket.matches.length === 0) return [];
   const final = bracket.matches.find((m) => m.round === bracket.rounds);
-  if (!final || final.status !== MatchStatus.Completed || final.winnerEntryId === null) return [];
+  if (
+    !final ||
+    final.status !== MatchStatus.Completed ||
+    final.winnerEntryId === null ||
+    !final.player1 ||
+    !final.player2
+  )
+    return [];
 
   const stats = new Map<number, PlayerStats>();
   const seedRow = (player: BracketResponse['matches'][number]['player1']) => {
@@ -110,7 +117,7 @@ export function computeStandings(bracket: BracketResponse): StandingRow[] {
   const rows: StandingRow[] = [];
   const finalWinner = final.winnerEntryId;
   const runnerUp =
-    final.player1?.entryId === finalWinner ? final.player2!.entryId : final.player1!.entryId;
+    final.player1.entryId === finalWinner ? final.player2.entryId : final.player1.entryId;
   rows.push(toRow(finalWinner, 1, '1'), toRow(runnerUp, 2, '2'));
   let placed = 2;
 

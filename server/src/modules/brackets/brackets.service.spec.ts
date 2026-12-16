@@ -1,7 +1,6 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import type { EntityManager, Repository } from 'typeorm';
-import type { Entry } from '../entries/entry.entity';
-import { EntriesService } from '../entries/entries.service';
+import { Entry, EntryStatus } from '../entries/entry.entity';
 import { Match, MatchStatus } from '../matches/match.entity';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { RealtimeEvent } from '../realtime/realtime-events';
@@ -82,7 +81,21 @@ function setupService(opts: SetupOptions = {}) {
   const rows: Match[] = [...(opts.matches ?? [])];
   let nextId = 1000;
 
+  const foundEntries: Entry[] = (opts.entries ?? []).map((e) =>
+    Object.assign(new Entry(), {
+      id: e.id,
+      tournamentId: 7,
+      userId: 100 + e.id,
+      seed: e.seed,
+      status: EntryStatus.Approved,
+      checkedInAt: new Date('2026-12-01'),
+      createdAt: new Date('2026-12-01'),
+      user: { displayName: `Người ${e.id}` },
+    }),
+  );
+
   const manager = {
+    find: jest.fn(async (): Promise<Entry[]> => foundEntries),
     findOne: jest.fn(async (entity: unknown, options: { where: { id: number } }) => {
       if (entity === Tournament)
         return tournament ? Object.assign(new Tournament(), tournament) : null;
@@ -103,7 +116,6 @@ function setupService(opts: SetupOptions = {}) {
   const transaction = jest.fn((work: (m: EntityManager) => Promise<unknown>) =>
     work(manager as unknown as EntityManager),
   );
-  const findEligibleForBracket = jest.fn(async () => (opts.entries ?? []) as Entry[]);
   const emit = jest.fn();
   // Giả lập commit: việc xếp hàng chỉ chạy khi test gọi commit().
   const queued: (() => void)[] = [];
@@ -114,11 +126,10 @@ function setupService(opts: SetupOptions = {}) {
     { find: jest.fn(async () => rows) } as unknown as Repository<Match>,
     { findOneBy: jest.fn(async () => tournament) } as unknown as Repository<Tournament>,
     { transaction } as unknown as import('typeorm').DataSource,
-    { findEligibleForBracket } as unknown as EntriesService,
     { emitToTournament: emit } as unknown as RealtimeGateway,
     afterCommit as unknown as AfterCommit,
   );
-  return { service, tournament, rows, manager, transaction, findEligibleForBracket, emit, commit };
+  return { service, tournament, rows, manager, transaction, emit, commit };
 }
 
 const seededEntries = (n: number) =>
@@ -174,6 +185,115 @@ describe('BracketsService.generate (POST /tournaments/:id/bracket)', () => {
       lock: { mode: 'pessimistic_write' },
     });
     await expect(service.generate(7)).rejects.toThrow(ConflictException);
+  });
+
+  it('chỉ người đã duyệt và đã check-in mới vào nhánh, đọc Entry bằng chính manager', async () => {
+    const { service, manager, rows } = setupService({
+      entries: [
+        { id: 101, seed: 1 },
+        { id: 102, seed: 2 },
+        { id: 103, seed: 3 },
+        { id: 104, seed: 4 },
+      ],
+    });
+    // Ghi đè manager.find để trả về danh sách có cả người chưa duyệt / chưa check-in.
+    manager.find = jest.fn(
+      async () =>
+        [
+          Object.assign(new Entry(), {
+            id: 101,
+            tournamentId: 7,
+            seed: 1,
+            status: EntryStatus.Approved,
+            checkedInAt: new Date(),
+            createdAt: new Date('2026-12-01'),
+            user: { displayName: 'Người 101' },
+          }),
+          Object.assign(new Entry(), {
+            id: 102,
+            tournamentId: 7,
+            seed: 2,
+            status: EntryStatus.Pending,
+            checkedInAt: new Date(),
+            createdAt: new Date('2026-12-02'),
+            user: { displayName: 'Người 102' },
+          }),
+          Object.assign(new Entry(), {
+            id: 103,
+            tournamentId: 7,
+            seed: 3,
+            status: EntryStatus.Approved,
+            checkedInAt: null,
+            createdAt: new Date('2026-12-03'),
+            user: { displayName: 'Người 103' },
+          }),
+          Object.assign(new Entry(), {
+            id: 104,
+            tournamentId: 7,
+            seed: 4,
+            status: EntryStatus.Approved,
+            checkedInAt: new Date(),
+            createdAt: new Date('2026-12-04'),
+            user: { displayName: 'Người 104' },
+          }),
+        ] as Entry[],
+    );
+    await service.generate(7);
+    expect(manager.find).toHaveBeenCalledWith(Entry, { where: { tournamentId: 7 } });
+    // Chỉ 101 và 104 vào nhánh; 102 chưa duyệt, 103 chưa check-in.
+    const round1 = rows.filter((m) => m.round === 1);
+    expect(round1).toHaveLength(1);
+    expect(round1[0]).toMatchObject({ player1Id: 101, player2Id: 104 });
+  });
+
+  it('sắp xếp theo hạt giống rồi thời gian đăng ký khi manager.find trả lộn xộn', async () => {
+    const { service, manager, rows } = setupService({ entries: [] });
+    manager.find = jest.fn(
+      async () =>
+        [
+          Object.assign(new Entry(), {
+            id: 103,
+            tournamentId: 7,
+            seed: null,
+            status: EntryStatus.Approved,
+            checkedInAt: new Date(),
+            createdAt: new Date('2026-12-01'),
+            user: { displayName: 'Người 103' },
+          }),
+          Object.assign(new Entry(), {
+            id: 102,
+            tournamentId: 7,
+            seed: 2,
+            status: EntryStatus.Approved,
+            checkedInAt: new Date(),
+            createdAt: new Date('2026-12-02'),
+            user: { displayName: 'Người 102' },
+          }),
+          Object.assign(new Entry(), {
+            id: 104,
+            tournamentId: 7,
+            seed: null,
+            status: EntryStatus.Approved,
+            checkedInAt: new Date(),
+            createdAt: new Date('2026-12-03'),
+            user: { displayName: 'Người 104' },
+          }),
+          Object.assign(new Entry(), {
+            id: 101,
+            tournamentId: 7,
+            seed: 1,
+            status: EntryStatus.Approved,
+            checkedInAt: new Date(),
+            createdAt: new Date('2026-12-04'),
+            user: { displayName: 'Người 101' },
+          }),
+        ] as Entry[],
+    );
+    await service.generate(7);
+    const round1 = rows.filter((m) => m.round === 1).sort((a, b) => a.position - b.position);
+    expect(round1).toHaveLength(2);
+    expect(round1[0]).toMatchObject({ player1Id: 101, player2Id: 104 });
+    expect(round1[1]).toMatchObject({ player1Id: 102, player2Id: 103 });
   });
 
   it('5 người: 7 trận, nối đúng trận kế tiếp, ghi bestOf và trạng thái từng trận', async () => {
@@ -373,5 +493,44 @@ describe('BracketsService.advanceWinner (Hòa gọi khi trận có kết quả)'
     const b = setupService({ tournament: ongoing, matches: [done(), next()] });
     await b.service.advanceWinner(1);
     expect(b.transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('có trận kế tiếp: chỉ phát MatchUpdated sau khi transaction commit', async () => {
+    const { service, emit, commit } = setupService({
+      tournament: ongoing,
+      matches: [done(), next()],
+    });
+    await service.advanceWinner(1);
+    expect(emit).not.toHaveBeenCalled();
+    commit();
+    expect(emit).toHaveBeenCalledTimes(1);
+    expect(emit).toHaveBeenCalledWith(7, RealtimeEvent.MatchUpdated, {
+      matchId: 9,
+      status: MatchStatus.Pending,
+    });
+  });
+
+  it('chung kết xong: đọc giải có khóa pessimistic_write', async () => {
+    const { service, manager } = setupService({
+      tournament: ongoing,
+      matches: [done({ nextMatchId: null, nextMatchSlot: null })],
+    });
+    await service.advanceWinner(1);
+    expect(manager.findOne).toHaveBeenCalledWith(Tournament, {
+      where: { id: 7 },
+      lock: { mode: 'pessimistic_write' },
+    });
+  });
+
+  it('giải đã finished, gọi lại advanceWinner chung kết: không update, không phát', async () => {
+    const { service, tournament, manager, emit, commit } = setupService({
+      tournament: { status: TournamentStatus.Finished },
+      matches: [done({ nextMatchId: null, nextMatchSlot: null })],
+    });
+    await service.advanceWinner(1);
+    expect(manager.update).not.toHaveBeenCalled();
+    expect(tournament!.status).toBe(TournamentStatus.Finished);
+    commit();
+    expect(emit).not.toHaveBeenCalled();
   });
 });

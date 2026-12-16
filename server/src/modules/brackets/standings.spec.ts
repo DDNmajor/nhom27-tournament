@@ -175,4 +175,27 @@ describe('computeStandings', () => {
     bracket.format = TournamentFormat.RoundRobin;
     expect(computeStandings(bracket)).toEqual([]);
   });
+
+  it('chung kết đã xong nhưng thiếu người (entry bị xóa) → rỗng', () => {
+    const bracket = play(8);
+    const final = bracket.matches.find((m) => m.round === bracket.rounds)!;
+    final.player2 = null;
+    expect(computeStandings(bracket)).toEqual([]);
+  });
+
+  it('đồng hạng: người thắng nhiều trận hơn đứng trước (cần Bo5 để phân biệt)', () => {
+    const items = computeStandings(
+      play(
+        5,
+        [
+          { p1: 4, p2: 5, score1: 3, score2: 2 },
+          { p1: 1, p2: 4, score1: 3, score2: 0 },
+          { p1: 2, p2: 3, score1: 3, score2: 2 },
+        ],
+        5,
+      ),
+    );
+    expect(items[2]).toMatchObject({ entryId: 4, rank: 3, rankLabel: '3-4' });
+    expect(items[3]).toMatchObject({ entryId: 3, rank: 3, rankLabel: '3-4' });
+  });
 });
