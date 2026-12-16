@@ -17,7 +17,7 @@ export default function Layout() {
             <span className="brand-mark" aria-hidden>
               27
             </span>
-            <span>Nhóm 27 · Giải đấu</span>
+            <span>Nhóm 27 - Giải đấu</span>
           </Link>
           <NavLink to="/" end>
             Trang chủ
