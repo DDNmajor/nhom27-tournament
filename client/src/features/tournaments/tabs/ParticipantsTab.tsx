@@ -1,17 +1,27 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { EntryListResponse, EntryView } from '../../../api/types';
-import { Alert, Badge, Button, Card, EmptyState, Loading, TextField } from '../../../components/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  ButtonLink,
+  Card,
+  EmptyState,
+  Loading,
+  TextField,
+} from '../../../components/ui';
 import { entryStatusLabel, entryStatusTone, formatDateTime } from '../../../lib/labels';
 import { RealtimeEvent } from '../../../lib/realtime-events';
 import { useTournamentRoom } from '../../../lib/socket';
 import { useApi } from '../../../lib/useApi';
+import { useAuth } from '../../auth/AuthContext';
 import { useTournament } from '../TournamentLayout';
 import './ParticipantsTab.css';
 
 // Owner: Khánh (việc #18).
 
-type ParticipantFilter = 'all' | 'approved' | 'checked_in' | 'pending';
+type ParticipantFilter = 'all' | 'approved' | 'checked_in' | 'pending' | 'rejected';
 
 function avatarInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -26,6 +36,7 @@ function avatarHue(userId: number): number {
 
 /** /tournaments/:id/participants */
 export default function ParticipantsTab() {
+  const { user } = useAuth();
   const { tournament, canManage } = useTournament();
   const { data, error, loading, reload } = useApi<EntryListResponse>(
     `/tournaments/${tournament.id}/entries`,
@@ -45,21 +56,29 @@ export default function ParticipantsTab() {
     return canManage ? items : items.filter((item) => item.status !== 'rejected');
   }, [data, canManage]);
 
+  const effectiveFilter: ParticipantFilter =
+    filter === 'rejected' && (!canManage || (data?.counts.rejected ?? 0) === 0) ? 'all' : filter;
+
   const filteredItems = useMemo(() => {
     const q = keyword.trim().toLowerCase();
     return visibleItems.filter((item) => {
-      if (filter === 'approved' && item.status !== 'approved') return false;
-      if (filter === 'checked_in' && !(item.status === 'approved' && item.checkedIn)) return false;
-      if (filter === 'pending' && item.status !== 'pending') return false;
+      if (effectiveFilter === 'approved' && item.status !== 'approved') return false;
+      if (effectiveFilter === 'checked_in' && !(item.status === 'approved' && item.checkedIn)) {
+        return false;
+      }
+      if (effectiveFilter === 'pending' && item.status !== 'pending') return false;
+      if (effectiveFilter === 'rejected' && item.status !== 'rejected') return false;
       if (q) {
         const hitName = item.player.displayName.toLowerCase().includes(q);
         const hitChar = item.player.mainCharacter?.toLowerCase().includes(q) ?? false;
         const hitTeam = item.teamName?.toLowerCase().includes(q) ?? false;
-        if (!hitName && !hitChar && !hitTeam) return false;
+        const hitMembers =
+          item.teamMembers?.some((member) => member.toLowerCase().includes(q)) ?? false;
+        if (!hitName && !hitChar && !hitTeam && !hitMembers) return false;
       }
       return true;
     });
-  }, [visibleItems, filter, keyword]);
+  }, [visibleItems, effectiveFilter, keyword]);
 
   if (loading && !data) return <Loading />;
   if (error) {
@@ -83,6 +102,9 @@ export default function ParticipantsTab() {
     { value: 'checked_in', label: `Đã check-in (${counts.checkedIn})` },
     ...(counts.pending > 0 || tournament.requireApproval
       ? [{ value: 'pending' as const, label: `Chờ duyệt (${counts.pending})` }]
+      : []),
+    ...(canManage && counts.rejected > 0
+      ? [{ value: 'rejected' as const, label: `Bị loại (${counts.rejected})` }]
       : []),
   ];
 
@@ -126,19 +148,44 @@ export default function ParticipantsTab() {
                 Chờ duyệt: <strong>{counts.pending}</strong>
               </span>
             )}
+            {canManage && counts.rejected > 0 && (
+              <span className="pt-kpi-chip">
+                <span className="pt-dot pt-dot-danger" aria-hidden />
+                Bị loại: <strong>{counts.rejected}</strong>
+              </span>
+            )}
             <span className="pt-kpi-chip">
               <span className="pt-dot pt-dot-neutral" aria-hidden />
-              Tổng đăng ký: <strong>{visibleItems.length}</strong>
+              Tổng hiển thị: <strong>{visibleItems.length}</strong>
             </span>
           </div>
 
-          <span className="pt-realtime" title="Danh sách tự cập nhật theo thời gian thực">
-            <span className="pt-realtime-dot" aria-hidden />
-            Trực tiếp
-          </span>
+          <div className="pt-top-actions">
+            {canManage && (
+              <ButtonLink
+                to={`/tournaments/${tournament.id}/manage/participants`}
+                variant="secondary"
+                size="sm"
+              >
+                Quản lý người chơi
+              </ButtonLink>
+            )}
+            <span className="pt-realtime" title="Danh sách tự cập nhật theo thời gian thực">
+              <span className="pt-realtime-dot" aria-hidden />
+              Trực tiếp
+            </span>
+          </div>
         </div>
 
         <div className="pt-progress-wrap">
+          <div className="pt-progress-meta">
+            <span>
+              Đã duyệt {approvedPercent}% ({counts.approved}/{maxParticipants})
+            </span>
+            <span>
+              Sẵn sàng vào nhánh: {counts.checkedIn}/{counts.approved || maxParticipants}
+            </span>
+          </div>
           <div className="pt-progress-track" aria-hidden>
             <div className="pt-progress-approved" style={{ width: `${approvedPercent}%` }} />
             <div className="pt-progress-checkedin" style={{ width: `${checkedInPercent}%` }} />
@@ -149,7 +196,7 @@ export default function ParticipantsTab() {
           <div className="pt-controls-row">
             <div className="pt-filter-pills" role="group" aria-label="Lọc danh sách người chơi">
               {filterButtons.map((btn) => {
-                const active = filter === btn.value;
+                const active = effectiveFilter === btn.value;
                 return (
                   <Button
                     key={btn.value}
@@ -169,7 +216,7 @@ export default function ParticipantsTab() {
               <TextField
                 label="Tìm người chơi"
                 type="search"
-                placeholder="Tìm theo tên…"
+                placeholder="Tìm theo tên, đội hoặc nhân vật…"
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
               />
@@ -210,49 +257,61 @@ export default function ParticipantsTab() {
                 </tr>
               </thead>
               <tbody>
-                {filteredItems.map((entry) => (
-                  <tr key={entry.id}>
-                    <td className="pt-seed">
-                      {entry.seed !== null ? (
-                        <span className={entry.seed <= 4 ? 'pt-seed-top' : undefined}>
-                          #{entry.seed}
-                        </span>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td>
-                      <div className="pt-player-cell">
-                        <span
-                          className="pt-avatar"
-                          data-hue={avatarHue(entry.player.userId)}
-                          aria-hidden
-                        >
-                          {avatarInitials(entry.player.displayName)}
-                        </span>
-                        <div className="pt-player-info">
-                          <Link to={`/users/${entry.player.userId}`} className="pt-player-link">
-                            {entry.player.displayName}
-                          </Link>
-                          {(entry.teamName || entry.player.mainCharacter) && (
-                            <span className="pt-player-sub">
-                              {[entry.teamName, entry.player.mainCharacter]
-                                .filter(Boolean)
-                                .join(' · ')}
-                            </span>
-                          )}
+                {filteredItems.map((entry) => {
+                  const isMe = user?.id === entry.player.userId;
+                  const members = entry.teamMembers?.filter(Boolean) ?? [];
+                  return (
+                    <tr key={entry.id} data-me={isMe || undefined}>
+                      <td className="pt-seed">
+                        {entry.seed !== null ? (
+                          <span className={entry.seed <= 4 ? 'pt-seed-top' : undefined}>
+                            #{entry.seed}
+                          </span>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td>
+                        <div className="pt-player-cell">
+                          <span
+                            className="pt-avatar"
+                            data-hue={avatarHue(entry.player.userId)}
+                            aria-hidden
+                          >
+                            {avatarInitials(entry.player.displayName)}
+                          </span>
+                          <div className="pt-player-info">
+                            <div className="pt-player-name-row">
+                              <Link to={`/users/${entry.player.userId}`} className="pt-player-link">
+                                {entry.player.displayName}
+                              </Link>
+                              {isMe && <Badge tone="info">Bạn</Badge>}
+                            </div>
+                            {(entry.teamName || entry.player.mainCharacter) && (
+                              <span className="pt-player-sub">
+                                {[entry.teamName, entry.player.mainCharacter]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </span>
+                            )}
+                            {members.length > 0 && (
+                              <span className="pt-team-members">
+                                Thành viên: {members.join(', ')}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td>
-                      <Badge tone={entryStatusTone[entry.status]}>
-                        {entryStatusLabel[entry.status]}
-                      </Badge>
-                    </td>
-                    <td>{renderCheckIn(entry)}</td>
-                    <td className="pt-date">{formatDateTime(entry.createdAt)}</td>
-                  </tr>
-                ))}
+                      </td>
+                      <td>
+                        <Badge tone={entryStatusTone[entry.status]}>
+                          {entryStatusLabel[entry.status]}
+                        </Badge>
+                      </td>
+                      <td>{renderCheckIn(entry)}</td>
+                      <td className="pt-date">{formatDateTime(entry.createdAt)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
