@@ -330,3 +330,30 @@ export interface MatchScoreInput {
   score1: number;
   score2: number;
 }
+
+// ---- Thông báo (chuông trên thanh điều hướng) ----
+
+export type NotificationType =
+  'entry_approved' | 'check_in_opened' | 'match_ready' | 'score_reported' | 'match_disputed';
+
+export interface NotificationView {
+  id: number;
+  type: NotificationType;
+  message: string;
+  /** Trang cần mở khi bấm vào, ví dụ /matches/7. */
+  link: string;
+  read: boolean;
+  createdAt: string;
+}
+
+/** GET /me/notifications: tối đa 30 cái mới nhất. */
+export interface NotificationListResponse {
+  /** Tổng số chưa đọc, tính cả những cái không nằm trong items. */
+  unreadCount: number;
+  items: NotificationView[];
+}
+
+/** POST /uploads: đường dẫn ảnh để đặt vào coverUrl. */
+export interface UploadResponse {
+  url: string;
+}

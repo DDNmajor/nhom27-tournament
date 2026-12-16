@@ -9,6 +9,7 @@ import { Brackets, Repository } from 'typeorm';
 import { Paginated } from '../../common/pagination.dto';
 import type { AuthUser } from '../auth/auth-user';
 import { Entry, EntryStatus } from '../entries/entry.entity';
+import { NotificationsService } from '../notifications/notifications.service';
 import { RealtimeEvent } from '../realtime/realtime-events';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { CreateTournamentDto } from './dto/create-tournament.dto';
@@ -41,6 +42,7 @@ export class TournamentsService {
   constructor(
     @InjectRepository(Tournament) private readonly repo: Repository<Tournament>,
     private readonly realtime: RealtimeGateway,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /**
@@ -165,6 +167,7 @@ export class TournamentsService {
     tournament.status = status;
     const saved = await this.repo.save(tournament);
     this.emitUpdated(saved);
+    if (status === TournamentStatus.CheckIn) await this.notifications.checkInOpened(saved);
     return saved;
   }
 

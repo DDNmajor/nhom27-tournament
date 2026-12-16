@@ -9,6 +9,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, type EntityManager, In, Repository } from 'typeorm';
 import type { AuthUser } from '../auth/auth-user';
 import { BracketsService, toBracketMatch } from '../brackets/brackets.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { RealtimeEvent } from '../realtime/realtime-events';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { isValidScore } from '../tournaments/best-of';
@@ -75,6 +76,7 @@ export class MatchesService {
     private readonly dataSource: DataSource,
     private readonly realtime: RealtimeGateway,
     private readonly brackets: BracketsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async findByTournament(
@@ -201,13 +203,30 @@ export class MatchesService {
         await this.brackets.advanceWinner(match.id, manager);
       }
 
-      return { tournamentId: match.tournamentId, matchId: match.id, status: match.status };
+      return {
+        tournamentId: match.tournamentId,
+        matchId: match.id,
+        status: match.status,
+        organizerId: match.tournament.organizerId,
+        // Dữ liệu cho thông báo, gửi sau khi transaction xong.
+        notice: {
+          id: match.id,
+          tournament: match.tournament,
+          player1: { userId: match.player1.userId, displayName: match.player1.user.displayName },
+          player2: { userId: match.player2.userId, displayName: match.player2.user.displayName },
+        },
+      };
     });
 
     this.realtime.emitToTournament(result.tournamentId, RealtimeEvent.MatchUpdated, {
       matchId: result.matchId,
       status: result.status,
     });
+    if (result.status === MatchStatus.AwaitingConfirmation) {
+      await this.notifications.scoreReported(result.notice, user.id);
+    } else if (result.status === MatchStatus.Disputed) {
+      await this.notifications.matchDisputed(result.notice, result.organizerId);
+    }
     return this.findOne(matchId, user);
   }
 

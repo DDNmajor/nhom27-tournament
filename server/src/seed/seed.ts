@@ -10,6 +10,8 @@ import { databaseConfig } from '../config/database.config';
 import { Entry, EntryStatus } from '../modules/entries/entry.entity';
 import { MatchReport } from '../modules/matches/match-report.entity';
 import { Match, MatchStatus } from '../modules/matches/match.entity';
+import { Image } from '../modules/images/image.entity';
+import { Notification, NotificationType } from '../modules/notifications/notification.entity';
 import { singleEliminationBestOf, type BestOf } from '../modules/tournaments/best-of';
 import {
   Tournament,
@@ -43,13 +45,21 @@ function dataSourceOptions(): DataSourceOptions {
   const base = databaseConfig(config as unknown as ConfigService);
   return {
     ...(base as DataSourceOptions),
-    entities: [User, Tournament, Entry, Match, MatchReport],
+    entities: [User, Tournament, Entry, Match, MatchReport, Notification, Image],
   } as DataSourceOptions;
 }
 
 async function wipe(qr: QueryRunner) {
   await qr.query('SET FOREIGN_KEY_CHECKS = 0');
-  for (const table of ['match_reports', 'matches', 'entries', 'tournaments', 'users']) {
+  for (const table of [
+    'images',
+    'notifications',
+    'match_reports',
+    'matches',
+    'entries',
+    'tournaments',
+    'users',
+  ]) {
     await qr.query(`TRUNCATE TABLE \`${table}\``);
   }
   await qr.query('SET FOREIGN_KEY_CHECKS = 1');
@@ -249,6 +259,38 @@ async function seed(ds: DataSource) {
     format: TournamentFormat.DoubleElimination,
     organizerId: players[0].id,
   });
+
+  // ---- 7. Thông báo khớp với trạng thái các giải trên, để chuông có sẵn nội dung ----
+  const notifications = ds.getRepository(Notification);
+  const notify = (user: User, type: NotificationType, message: string, link: string) =>
+    notifications.save(notifications.create({ userId: user.id, type, message, link }));
+
+  for (const player of players.slice(0, 3)) {
+    const message = `Bạn đã được duyệt vào giải ${t1.name}`;
+    await notify(player, NotificationType.EntryApproved, message, `/tournaments/${t1.id}`);
+  }
+  for (const player of players.slice(5, 8)) {
+    const message = `Giải ${t2.name} đã mở check-in, vào xác nhận tham gia`;
+    await notify(player, NotificationType.CheckInOpened, message, `/tournaments/${t2.id}`);
+  }
+  const [p2, p3, p6, p7] = [players[1], players[2], players[5], players[6]];
+  await notify(
+    p7,
+    NotificationType.ScoreReported,
+    `${p2.displayName} đã báo tỉ số ở giải ${t3.name}, vào xác nhận`,
+    `/matches/${m3.id}`,
+  );
+  const pair = `${p3.displayName} – ${p6.displayName}`;
+  await notify(
+    organizer,
+    NotificationType.MatchDisputed,
+    `Trận ${pair} ở giải ${t3.name} bị tranh chấp, cần bạn phân xử`,
+    `/matches/${m4.id}`,
+  );
+  for (const player of [p3, p6]) {
+    const message = `Tỉ số trận ${pair} ở giải ${t3.name} bị lệch, chờ ban tổ chức phân xử`;
+    await notify(player, NotificationType.MatchDisputed, message, `/matches/${m4.id}`);
+  }
 
   return { admin, organizer, players, tournaments: [t1, t2, t3, t4, t5] };
 }
