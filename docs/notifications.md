@@ -6,7 +6,7 @@ Owner: Huy (việc #26).
 
 | Loại (`type`)     | Khi nào                 | Ai nhận                                | Hàm gọi ở server              | Ai gọi                   |
 | ----------------- | ----------------------- | -------------------------------------- | ----------------------------- | ------------------------ |
-| `entry_approved`  | Lượt đăng ký được duyệt | Người đăng ký                          | `entryApproved(userId, giải)` | Lợi (#14), **chưa nối**  |
+| `entry_approved`  | Lượt đăng ký được duyệt | Người đăng ký                          | `entryApproved(userId, giải)` | Đã nối                   |
 | `check_in_opened` | Giải mở check-in        | Người đã được duyệt mà chưa check-in   | `checkInOpened(giải)`         | Đã nối                   |
 | `match_ready`     | Trận đủ hai người       | Hai người chơi                         | `matchReady(trận)`            | Dũng (#15), **chưa nối** |
 | `score_reported`  | Một bên báo tỉ số trước | Đối thủ                                | `scoreReported(trận, userId)` | Đã nối                   |

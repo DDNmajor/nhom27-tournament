@@ -226,6 +226,25 @@ export interface EntryListResponse {
   items: EntryView[];
 }
 
+// ---------- Đăng ký, duyệt, check-in (Lợi, việc #14) ----------
+// Bản gốc: server/src/modules/entries/dto/. Luật: docs/entries.md, mục Phần ghi.
+
+/** POST /tournaments/:id/entries. Cá nhân: `{}`. Đội: có `teamName`, có thể kèm `teamMembers`. */
+export interface RegisterEntryInput {
+  teamName?: string;
+  /** Tối đa 10 người, chỉ là chữ. Chỉ gửi khi có teamName. */
+  teamMembers?: string[];
+}
+
+/** PATCH /entries/:id (ban tổ chức). Gửi khóa nào đổi khóa đó. */
+export interface UpdateEntryInput {
+  status?: EntryStatus;
+  /** 1..maxParticipants; null = bỏ. Hạt giống đang thuộc người khác thì hai người đổi chỗ. */
+  seed?: number | null;
+  /** Check-in thay (true) hoặc hủy check-in (false). */
+  checkedIn?: boolean;
+}
+
 // ---------- Giải của tôi: GET /me/tournaments (Lợi làm API) ----------
 // Bản gốc: server/src/modules/entries/entry.types.ts. Khác hồ sơ công khai: có lượt bị loại,
 // trạng thái check-in và giải nháp mình tổ chức.
