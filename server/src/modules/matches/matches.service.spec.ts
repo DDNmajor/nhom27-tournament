@@ -19,12 +19,19 @@ import { UserRole } from '../users/user.entity';
 import { MatchReport } from './match-report.entity';
 import { Match, MatchStatus } from './match.entity';
 import { MatchesController } from './matches.controller';
-import { compareMatchesForManage, MatchesService, toMatchDetail } from './matches.service';
+import {
+  compareMatchesForManage,
+  compareMyMatches,
+  MatchesService,
+  toMatchDetail,
+  toMyMatch,
+} from './matches.service';
 
 function makeTournament(overrides: Partial<Tournament> = {}): Tournament {
   return Object.assign(new Tournament(), {
     id: 10,
     name: 'Weekly #3',
+    game: 'Street Fighter 6',
     format: TournamentFormat.SingleElimination,
     status: TournamentStatus.Ongoing,
     organizerId: 99,
@@ -454,5 +461,208 @@ describe('matches', () => {
       status: MatchStatus.Completed,
     });
     await moduleRef.close();
+  });
+
+  describe('me/matches', () => {
+    it('toMyMatch đổi đúng góc nhìn tỉ số cho cả ô 1, ô 2 và trận tranh chấp', () => {
+      const awaitingMatch = makeMatch({ status: MatchStatus.AwaitingConfirmation });
+      const reportByP1 = makeReport(1, 1, 201, 'Akira', 2, 1);
+
+      const forP1 = toMyMatch(awaitingMatch, [reportByP1], 3, 201);
+      expect(forP1).toMatchObject({
+        id: 1,
+        game: 'Street Fighter 6',
+        opponent: { entryId: 12, userId: 202, displayName: 'Bình An', seed: 2 },
+        rounds: 3,
+        needsMyReport: false,
+        myReport: { myScore: 2, opponentScore: 1 },
+        opponentReport: null,
+      });
+      expect(forP1.opponent).not.toHaveProperty('email');
+
+      const forP2 = toMyMatch(awaitingMatch, [reportByP1], 3, 202);
+      expect(forP2).toMatchObject({
+        id: 1,
+        game: 'Street Fighter 6',
+        opponent: { entryId: 11, userId: 201, displayName: 'Akira', seed: 1 },
+        rounds: 3,
+        needsMyReport: true,
+        myReport: null,
+        opponentReport: { myScore: 1, opponentScore: 2 },
+      });
+
+      const disputedMatch = makeMatch({ status: MatchStatus.Disputed });
+      const reportByP2 = makeReport(2, 1, 202, 'Bình An', 0, 2);
+      const disputedForP2 = toMyMatch(disputedMatch, [reportByP1, reportByP2], 3, 202);
+      expect(disputedForP2).toMatchObject({
+        status: MatchStatus.Disputed,
+        needsMyReport: false,
+        myReport: { myScore: 2, opponentScore: 0 },
+        opponentReport: { myScore: 1, opponentScore: 2 },
+      });
+    });
+
+    it('compareMyMatches xếp theo ưu tiên và trận cập nhật mới hơn đứng trước khi cùng nhóm', () => {
+      const base = {
+        tournamentId: 10,
+        tournamentName: 'Weekly #3',
+        game: 'Street Fighter 6',
+        round: 1,
+        rounds: 3,
+        bestOf: 3 as const,
+        opponent: { entryId: 12, userId: 202, displayName: 'Bình An', seed: 2 },
+        myReport: null,
+        updatedAt: '2026-12-06T12:00:00.000Z',
+      };
+      const waitingOther = {
+        ...base,
+        id: 5,
+        status: MatchStatus.AwaitingConfirmation,
+        needsMyReport: false,
+        myReport: { myScore: 2, opponentScore: 0 },
+        opponentReport: null,
+      };
+      const disputed = {
+        ...base,
+        id: 4,
+        status: MatchStatus.Disputed,
+        needsMyReport: false,
+        myReport: { myScore: 2, opponentScore: 0 },
+        opponentReport: { myScore: 1, opponentScore: 2 },
+      };
+      const readyOlder = {
+        ...base,
+        id: 3,
+        status: MatchStatus.Ready,
+        needsMyReport: true,
+        opponentReport: null,
+        updatedAt: '2026-12-06T11:00:00.000Z',
+      };
+      const readyNewer = {
+        ...base,
+        id: 2,
+        status: MatchStatus.Ready,
+        needsMyReport: true,
+        opponentReport: null,
+        updatedAt: '2026-12-06T13:00:00.000Z',
+      };
+      const needConfirm = {
+        ...base,
+        id: 1,
+        status: MatchStatus.AwaitingConfirmation,
+        needsMyReport: true,
+        opponentReport: { myScore: 1, opponentScore: 2 },
+      };
+
+      expect(
+        [waitingOther, disputed, readyOlder, readyNewer, needConfirm]
+          .sort(compareMyMatches)
+          .map((m) => m.id),
+      ).toEqual([1, 2, 3, 4, 5]);
+    });
+
+    it('findMyMatches lọc đúng giải ongoing, gom báo cáo và tổng số vòng theo từng giải', async () => {
+      const emptyPersistence = createFakePersistence(null);
+      emptyPersistence.matchRepo.createQueryBuilder = jest.fn(() => {
+        const qb = {
+          innerJoinAndSelect: () => qb,
+          where: () => qb,
+          andWhere: () => qb,
+          getMany: async () => [],
+        };
+        return qb;
+      }) as never;
+      const emptyService = new MatchesService(
+        emptyPersistence.matchRepo,
+        emptyPersistence.reportRepo,
+        emptyPersistence.tournamentRepo,
+        emptyPersistence.dataSource,
+        { emitToTournament: jest.fn() } as unknown as RealtimeGateway,
+        { advanceWinner: jest.fn() } as unknown as BracketsService,
+        {} as NotificationsService,
+      );
+      await expect(emptyService.findMyMatches(player1User)).resolves.toEqual({ items: [] });
+
+      const t1 = makeTournament({ id: 10, name: 'Weekly #3', game: 'Street Fighter 6' });
+      const t2 = makeTournament({ id: 20, name: 'Weekly #4', game: 'Tekken 8' });
+      const readyMatch = makeMatch({ id: 11, tournament: t1, status: MatchStatus.Ready });
+      const confirmMatch = makeMatch({
+        id: 12,
+        tournament: t2,
+        status: MatchStatus.AwaitingConfirmation,
+      });
+      const reportByOpponent = makeReport(1, 12, 202, 'Bình An', 0, 2);
+
+      const whereCalls: unknown[][] = [];
+      const qbCalls = [
+        { getMany: async () => [readyMatch, confirmMatch] },
+        {
+          getRawMany: async () => [
+            { tournamentId: 10, rounds: '3' },
+            { tournamentId: 20, rounds: '4' },
+          ],
+        },
+      ];
+      const persistence = createFakePersistence(null, [reportByOpponent]);
+      persistence.matchRepo.createQueryBuilder = jest.fn(() => {
+        const result = qbCalls.shift()!;
+        const qb = {
+          innerJoinAndSelect: () => qb,
+          select: () => qb,
+          addSelect: () => qb,
+          where: (...args: unknown[]) => {
+            whereCalls.push(args);
+            return qb;
+          },
+          andWhere: (...args: unknown[]) => {
+            whereCalls.push(args);
+            return qb;
+          },
+          groupBy: () => qb,
+          ...result,
+        };
+        return qb;
+      }) as never;
+
+      const service = new MatchesService(
+        persistence.matchRepo,
+        persistence.reportRepo,
+        persistence.tournamentRepo,
+        persistence.dataSource,
+        { emitToTournament: jest.fn() } as unknown as RealtimeGateway,
+        { advanceWinner: jest.fn() } as unknown as BracketsService,
+        {} as NotificationsService,
+      );
+
+      const res = await service.findMyMatches(player1User);
+      expect(whereCalls[0]).toEqual(['t.status = :ongoing', { ongoing: TournamentStatus.Ongoing }]);
+      expect(whereCalls[1]).toEqual([
+        'm.status IN (:...statuses)',
+        {
+          statuses: [MatchStatus.Ready, MatchStatus.AwaitingConfirmation, MatchStatus.Disputed],
+        },
+      ]);
+      expect(whereCalls[2]).toEqual([
+        '(p1.userId = :userId OR p2.userId = :userId)',
+        { userId: player1User.id },
+      ]);
+      expect(res.items.map((m) => m.id)).toEqual([12, 11]);
+      expect(res.items[0]).toMatchObject({
+        tournamentId: 20,
+        game: 'Tekken 8',
+        rounds: 4,
+        needsMyReport: true,
+        myReport: null,
+        opponentReport: { myScore: 0, opponentScore: 2 },
+      });
+      expect(res.items[1]).toMatchObject({
+        tournamentId: 10,
+        game: 'Street Fighter 6',
+        rounds: 3,
+        needsMyReport: true,
+        myReport: null,
+        opponentReport: null,
+      });
+    });
   });
 });

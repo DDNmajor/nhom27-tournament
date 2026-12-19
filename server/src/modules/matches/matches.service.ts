@@ -18,7 +18,13 @@ import { Tournament, TournamentStatus } from '../tournaments/tournament.entity';
 import type { ScoreDto } from './dto/score.dto';
 import { MatchReport } from './match-report.entity';
 import { Match, MatchStatus } from './match.entity';
-import type { MatchDetail, MatchReportView, TournamentMatchesResponse } from './match.types';
+import type {
+  MatchDetail,
+  MatchReportView,
+  MyMatch,
+  MyMatchesResponse,
+  TournamentMatchesResponse,
+} from './match.types';
 
 // Owner: Hòa (việc #16).
 
@@ -64,6 +70,65 @@ export function toMatchDetail(match: Match, reports: MatchReport[], rounds: numb
     tournamentStatus: match.tournament.status,
     updatedAt: match.updatedAt.toISOString(),
     reports: reports.map((r) => toReportView(match, r)),
+  };
+}
+
+const ACTIVE_MY_MATCH_STATUSES = [
+  MatchStatus.Ready,
+  MatchStatus.AwaitingConfirmation,
+  MatchStatus.Disputed,
+];
+
+function myMatchPriority(m: MyMatch): number {
+  if (m.needsMyReport && m.opponentReport) return 0;
+  if (m.needsMyReport) return 1;
+  if (m.status === MatchStatus.Disputed) return 2;
+  return 3;
+}
+
+/** Sắp trận của mình theo mức độ cần xử lý: chờ mình xác nhận → sẵn sàng → tranh chấp → chờ đối thủ. */
+export function compareMyMatches(a: MyMatch, b: MyMatch): number {
+  const diff = myMatchPriority(a) - myMatchPriority(b);
+  if (diff !== 0) return diff;
+  return b.updatedAt.localeCompare(a.updatedAt) || a.id - b.id;
+}
+
+/** Chuyển một Match đang diễn ra (đã nạp tournament, player1.user, player2.user) sang MyMatch. */
+export function toMyMatch(
+  match: Match,
+  reports: MatchReport[],
+  rounds: number,
+  userId: number,
+): MyMatch {
+  const bracketMatch = toBracketMatch(match);
+  const isPlayer1 = match.player1?.userId === userId;
+  const opponent = (isPlayer1 ? bracketMatch.player2 : bracketMatch.player1)!;
+  const myReport = reports.find((r) => r.reporterId === userId);
+  const otherReport = reports.find((r) => r.reporterId !== userId);
+  const toScore = (r: MatchReport | undefined) =>
+    r
+      ? isPlayer1
+        ? { myScore: r.score1, opponentScore: r.score2 }
+        : { myScore: r.score2, opponentScore: r.score1 }
+      : null;
+  const needsMyReport =
+    (match.status === MatchStatus.Ready || match.status === MatchStatus.AwaitingConfirmation) &&
+    !myReport;
+
+  return {
+    id: match.id,
+    tournamentId: match.tournamentId,
+    tournamentName: match.tournament.name,
+    game: match.tournament.game,
+    round: match.round,
+    rounds,
+    bestOf: match.bestOf,
+    status: match.status,
+    opponent,
+    needsMyReport,
+    myReport: toScore(myReport),
+    opponentReport: toScore(otherReport),
+    updatedAt: match.updatedAt.toISOString(),
   };
 }
 
@@ -134,6 +199,59 @@ export class MatchesService {
     // Tổng số vòng của nhánh để client gọi đúng tên vòng (Tứ kết, Bán kết, Chung kết).
     const rounds = (await this.matches.maximum('round', { tournamentId: match.tournamentId })) ?? 0;
     return toMatchDetail(match, reports, rounds);
+  }
+
+  async findMyMatches(user: AuthUser): Promise<MyMatchesResponse> {
+    const matches = await this.matches
+      .createQueryBuilder('m')
+      .innerJoinAndSelect('m.tournament', 't')
+      .innerJoinAndSelect('m.player1', 'p1')
+      .innerJoinAndSelect('p1.user', 'u1')
+      .innerJoinAndSelect('m.player2', 'p2')
+      .innerJoinAndSelect('p2.user', 'u2')
+      .where('t.status = :ongoing', { ongoing: TournamentStatus.Ongoing })
+      .andWhere('m.status IN (:...statuses)', { statuses: ACTIVE_MY_MATCH_STATUSES })
+      .andWhere('(p1.userId = :userId OR p2.userId = :userId)', { userId: user.id })
+      .getMany();
+
+    if (matches.length === 0) return { items: [] };
+
+    const matchIds = matches.map((m) => m.id);
+    const allReports = await this.reports.find({
+      where: { matchId: In(matchIds) },
+      order: { createdAt: 'ASC', id: 'ASC' },
+    });
+    const reportsByMatch = new Map<number, MatchReport[]>();
+    for (const r of allReports) {
+      const list = reportsByMatch.get(r.matchId) ?? [];
+      list.push(r);
+      reportsByMatch.set(r.matchId, list);
+    }
+
+    const tournamentIds = [...new Set(matches.map((m) => m.tournamentId))];
+    const roundRows = await this.matches
+      .createQueryBuilder('m')
+      .select('m.tournamentId', 'tournamentId')
+      .addSelect('MAX(m.round)', 'rounds')
+      .where('m.tournamentId IN (:...tournamentIds)', { tournamentIds })
+      .groupBy('m.tournamentId')
+      .getRawMany<{ tournamentId: number; rounds: string | number }>();
+    const roundsByTournament = new Map(
+      roundRows.map((row) => [Number(row.tournamentId), Number(row.rounds)]),
+    );
+
+    const items = matches
+      .map((m) =>
+        toMyMatch(
+          m,
+          reportsByMatch.get(m.id) ?? [],
+          roundsByTournament.get(m.tournamentId) ?? m.round,
+          user.id,
+        ),
+      )
+      .sort(compareMyMatches);
+
+    return { items };
   }
 
   async reportScore(matchId: number, user: AuthUser, dto: ScoreDto): Promise<MatchDetail> {
