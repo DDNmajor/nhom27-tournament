@@ -51,12 +51,12 @@
 .pt-kpi-chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
+  gap: 6px;
+  padding: 5px 10px;
   border-radius: 2px;
   background: var(--surface-2);
   border: 1px solid var(--border-strong);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: var(--muted);
@@ -88,8 +88,19 @@
   background: var(--warning);
 }
 
+.pt-dot-danger {
+  background: var(--danger);
+}
+
 .pt-dot-neutral {
   background: var(--muted);
+}
+
+.pt-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .pt-realtime {
@@ -181,8 +192,9 @@
 }
 
 .pt-search-box {
-  min-width: 240px;
-  flex: 0 1 300px;
+  min-width: 210px;
+  flex: 1 1 210px;
+  max-width: 260px;
 }
 
 /* ---------- Bảng người chơi ---------- */
@@ -223,6 +235,14 @@
 
 .pt-table tbody tr:hover {
   background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+
+.pt-table tbody tr[data-me='true'] {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+
+.pt-table tbody tr[data-me='true'] td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .pt-seed {
@@ -283,7 +303,7 @@
 }
 
 .pt-avatar[data-hue='4'] {
-  background: #6c5ce7;
+  background: color-mix(in srgb, var(--accent) 55%, var(--danger));
 }
 
 .pt-player-info {
@@ -291,6 +311,13 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+
+.pt-player-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
 .pt-player-link {
@@ -309,6 +336,11 @@
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.03em;
+}
+
+.pt-team-members {
+  font-size: 0.78rem;
+  color: var(--muted);
 }
 
 .pt-checkin-ok {

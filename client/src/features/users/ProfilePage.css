@@ -8,6 +8,7 @@
 
 .up-page .card,
 .up-page .btn,
+.up-page .input,
 .up-page .alert,
 .up-page .empty {
   border-radius: 2px;
@@ -156,10 +157,21 @@
   letter-spacing: 0.05em;
 }
 
-.up-joined {
+.up-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+.up-joined {
   font-variant-numeric: tabular-nums;
+}
+
+.up-fav-game strong {
+  color: var(--text);
 }
 
 .up-right {
@@ -176,6 +188,18 @@
   border-top: 2px solid var(--accent);
   border-radius: 2px;
   min-width: 112px;
+}
+
+.up-stat-box[data-tone='info'] {
+  border-top-color: var(--info);
+}
+
+.up-stat-box[data-tone='success'] {
+  border-top-color: var(--success);
+}
+
+.up-stat-box[data-tone='warning'] {
+  border-top-color: var(--warning);
 }
 
 .up-stat-value {
@@ -227,6 +251,49 @@
   color: var(--muted);
 }
 
+.up-played-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.up-filter-card {
+  border-color: var(--border-strong);
+}
+
+.up-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.up-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.up-filter-pill {
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.up-filter-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.up-game-select {
+  min-width: 190px;
+}
+
 .up-table-card {
   padding: 0;
   overflow: hidden;
@@ -255,6 +322,10 @@
 .up-table tbody td {
   padding: 12px 16px;
   vertical-align: middle;
+}
+
+.up-table tbody td:nth-child(2) {
+  min-width: 130px;
 }
 
 .up-table tbody tr:last-child td {
@@ -295,6 +366,13 @@
   white-space: nowrap;
 }
 
+.up-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
 @media (max-width: 640px) {
   .up-hero {
     padding: 18px;
@@ -302,5 +380,10 @@
 
   .up-stat-box {
     flex: 1 1 120px;
+  }
+
+  .up-game-select {
+    width: 100%;
+    flex: 1 1 100%;
   }
 }
