@@ -36,7 +36,9 @@ export class BracketsController {
   @ManageTournament()
   @ApiCreatedResponse({ description: 'BracketResponse của nhánh vừa sinh' })
   @ApiBadRequestResponse({ description: 'Chưa đủ 2 người đã duyệt và đã check-in' })
-  @ApiConflictResponse({ description: 'Giải không ở trạng thái check-in, hoặc đã có nhánh' })
+  @ApiConflictResponse({
+    description: 'Giải không ở trạng thái check-in, đã có nhánh, hoặc thể thức chưa hỗ trợ',
+  })
   generate(@Param('id', ParseIntPipe) id: number) {
     return this.brackets.generate(id);
   }
