@@ -41,14 +41,17 @@ Dạng dữ liệu trả về là `Tournament` (`server/src/modules/tournaments/
   Mốc gửi lên được ghép với mốc đã lưu rồi mới kiểm tra. Sai → 400. Lúc tạo giải cũng kiểm tra như vậy.
 - Giải đã bắt đầu (`ongoing`, `finished`): không đổi được thể thức, số ván mỗi trận, số ván riêng, số người
   tối đa → 409. Gửi lại đúng giá trị cũ thì vẫn được, vì form sửa giải gửi đủ mọi ô.
+- Không hạ số người tối đa xuống dưới số người đã được duyệt → 409. Lượt chờ duyệt không tính ở đây:
+  nếu hạ xuống dưới tổng chờ duyệt + đã duyệt thì giải tạm hết chỗ, không ai đăng ký thêm được, và
+  ban tổ chức chỉ duyệt thêm được tới khi đủ số mới ([entries.md](entries.md), mục Phần ghi).
 - Không đổi được trạng thái hay ban tổ chức qua API này: gửi `status` hoặc `organizerId` → 400.
 
 ## Mã lỗi
 
-| Mã  | Khi nào                                                                                                              |
-| --- | -------------------------------------------------------------------------------------------------------------------- |
-| 400 | Dữ liệu sai, có khóa lạ, số ván riêng không hợp thể thức, mốc thời gian sai thứ tự                                   |
-| 401 | Chưa đăng nhập hoặc token hết hạn (API cần đăng nhập)                                                                |
-| 403 | Không phải ban tổ chức của giải                                                                                      |
-| 404 | Không có giải, hoặc giải nháp mà người xem không phải ban tổ chức                                                    |
-| 409 | Sai bước chuyển trạng thái; xóa giải không còn là bản nháp; giải đã bắt đầu mà đổi thể thức, số ván, số người tối đa |
+| Mã  | Khi nào                                                                                                                                                               |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400 | Dữ liệu sai, có khóa lạ, số ván riêng không hợp thể thức, mốc thời gian sai thứ tự                                                                                    |
+| 401 | Chưa đăng nhập hoặc token hết hạn (API cần đăng nhập)                                                                                                                 |
+| 403 | Không phải ban tổ chức của giải                                                                                                                                       |
+| 404 | Không có giải, hoặc giải nháp mà người xem không phải ban tổ chức                                                                                                     |
+| 409 | Sai bước chuyển trạng thái; xóa giải không còn là bản nháp; giải đã bắt đầu mà đổi thể thức, số ván, số người tối đa; hạ số người tối đa xuống dưới số người đã duyệt |
