@@ -1,0 +1,93 @@
+/* Owner: Lợi. Tab "Duyệt và check-in" (ManageParticipantsPage.tsx).
+   Tiền tố mpart-: CSS của Vite là toàn cục, mp- đã là của trang trận (matches/MatchPage.css). */
+
+.manage-participants {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.mpart-summary,
+.mpart-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mpart-summary p,
+.mpart-list p {
+  margin: 0;
+}
+
+.mpart-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.mpart-stats > div {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.mpart-stats dt {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.mpart-stats dd {
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mpart-hint {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.mpart-table-wrap {
+  overflow-x: auto;
+}
+
+.mpart-table td {
+  vertical-align: middle;
+}
+
+/* index.css nạp sau CSS của trang nên .input { width: 100% } sẽ thắng nếu chỉ dùng một class. */
+.mpart-table .mpart-seed {
+  width: 72px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mpart-player {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+/* Tên người chơi không xuống dòng giữa chừng; màn hẹp thì bảng tự cuộn ngang. */
+.mpart-player > a {
+  white-space: nowrap;
+}
+
+.mpart-sub,
+.mpart-time {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.mpart-time {
+  white-space: nowrap;
+}
+
+/* Hai class để thắng .row (flex-wrap: wrap) của index.css. */
+.mpart-table .mpart-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}

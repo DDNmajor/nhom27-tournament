@@ -49,13 +49,24 @@ function tournament(overrides: Partial<Tournament> = {}): Tournament {
 
 /** Service với repository giả giữ đúng một giải và gateway giả ghi lại sự kiện đã phát. */
 function setup(stored: Tournament | null = tournament(), approvedEntries = 0) {
-  const repo = {
-    manager: { count: jest.fn(async () => approvedEntries) },
-    findOneBy: jest.fn(async ({ id }: { id: number }) =>
-      stored && stored.id === id ? { ...stored } : null,
+  const findOneBy = jest.fn(async ({ id }: { id: number }) =>
+    stored && stored.id === id ? { ...stored } : null,
+  );
+  const save = jest.fn(async (data: Tournament) => ({ ...data, id: data.id ?? 99 }));
+  const count = jest.fn(async () => approvedEntries);
+  // Transaction giả: cùng dữ liệu và cùng hàm save / count với repository để test kiểm tra một chỗ.
+  const txManager = {
+    findOne: jest.fn(async (_target: unknown, opts: { where: { id: number } }) =>
+      findOneBy(opts.where),
     ),
+    save,
+    count,
+  };
+  const repo = {
+    manager: { count, transaction: jest.fn(async (fn: (m: unknown) => unknown) => fn(txManager)) },
+    findOneBy,
     create: jest.fn((data: Partial<Tournament>) => ({ ...data }) as Tournament),
-    save: jest.fn(async (data: Tournament) => ({ ...data, id: data.id ?? 99 })),
+    save,
     delete: jest.fn(async () => ({ affected: 1 })),
   };
   const realtime = { emitToTournament: jest.fn() };
@@ -65,7 +76,7 @@ function setup(stored: Tournament | null = tournament(), approvedEntries = 0) {
     realtime as unknown as RealtimeGateway,
     notifications as unknown as NotificationsService,
   );
-  return { service, repo, realtime, notifications };
+  return { service, repo, realtime, notifications, txManager };
 }
 
 /** DTO giống sau ValidationPipe: khóa không gửi vẫn có mặt với giá trị undefined. */
@@ -242,6 +253,16 @@ describe('TournamentsService.update', () => {
 });
 
 describe('TournamentsService.update – số người tối đa', () => {
+  it('đọc giải có khóa hàng trong transaction (đăng ký / duyệt cũng khóa hàng này)', async () => {
+    const { service, repo, txManager } = setup(tournament(), 4);
+    await service.update(7, dto({ maxParticipants: 8 }));
+    expect(repo.manager.transaction).toHaveBeenCalledTimes(1);
+    expect(txManager.findOne).toHaveBeenCalledWith(Tournament, {
+      where: { id: 7 },
+      lock: { mode: 'pessimistic_write' },
+    });
+  });
+
   it('hạ xuống dưới số người đã duyệt → 409, không lưu', async () => {
     const { service, repo } = setup(tournament(), 10);
     await expect(service.update(7, dto({ maxParticipants: 8 }))).rejects.toThrow(

@@ -5,7 +5,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Brackets, Repository } from 'typeorm';
+// EntityManager import thường cho thống nhất với các service khác (Nest dùng class làm token).
+import { Brackets, EntityManager, Repository } from 'typeorm';
 import { Paginated } from '../../common/pagination.dto';
 import type { AuthUser } from '../auth/auth-user';
 import { Entry, EntryStatus } from '../entries/entry.entity';
@@ -16,7 +17,7 @@ import { CreateTournamentDto } from './dto/create-tournament.dto';
 import type { TournamentQueryDto } from './dto/tournament-query.dto';
 import type { UpdateTournamentDto } from './dto/update-tournament.dto';
 import { type BestOfOverrides, compactOverrides, invalidOverrideKeys } from './best-of';
-import { canManageTournament } from './tournament-access';
+import { assertVisibleTournament } from './tournament-access';
 import { Tournament, TournamentFormat, TournamentStatus } from './tournament.entity';
 import { hasStarted, statusChangeError, TOURNAMENT_STATUS_LABEL } from './tournament-status';
 
@@ -88,9 +89,7 @@ export class TournamentsService {
    */
   async findVisible(id: number, viewer: AuthUser | undefined): Promise<Tournament> {
     const tournament = await this.findOne(id);
-    if (tournament.status === TournamentStatus.Draft && !canManageTournament(tournament, viewer)) {
-      throw new NotFoundException(`Không tìm thấy giải #${id}`);
-    }
+    assertVisibleTournament(tournament, viewer);
     return tournament;
   }
 
@@ -111,9 +110,28 @@ export class TournamentsService {
    *   khác nhau. Có gửi thì kiểm tra theo thể thức mới.
    * - Giải đã bắt đầu: không đổi được thể thức, số ván, số người tối đa (409). Gửi lại đúng giá trị
    *   cũ thì vẫn được, vì form sửa giải gửi đủ mọi ô.
+   * - Không hạ số người tối đa xuống dưới số người đã duyệt (409).
+   * Chạy trong transaction có khóa hàng giải, giống đăng ký / duyệt (EntriesService): đếm người đã
+   * duyệt rồi lưu số người tối đa mới không bị một lượt đăng ký hay duyệt chen vào giữa.
    */
   async update(id: number, dto: UpdateTournamentDto): Promise<Tournament> {
-    const tournament = await this.findOne(id);
+    const saved = await this.repo.manager.transaction(async (manager) => {
+      const tournament = await manager.findOne(Tournament, {
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!tournament) throw new NotFoundException(`Không tìm thấy giải #${id}`);
+      return this.applyUpdate(manager, tournament, dto);
+    });
+    this.emitUpdated(saved);
+    return saved;
+  }
+
+  private async applyUpdate(
+    manager: EntityManager,
+    tournament: Tournament,
+    dto: UpdateTournamentDto,
+  ): Promise<Tournament> {
     const changes = sentFields(dto);
     const format = changes.format ?? tournament.format;
     if (dto.bestOfOverrides !== undefined) {
@@ -139,8 +157,8 @@ export class TournamentsService {
       changes.maxParticipants !== undefined &&
       changes.maxParticipants < tournament.maxParticipants
     ) {
-      const approved = await this.repo.manager.count(Entry, {
-        where: { tournamentId: id, status: EntryStatus.Approved },
+      const approved = await manager.count(Entry, {
+        where: { tournamentId: tournament.id, status: EntryStatus.Approved },
       });
       if (changes.maxParticipants < approved) {
         throw new ConflictException(
@@ -150,9 +168,7 @@ export class TournamentsService {
     }
 
     assertTimeline({ ...tournament, ...changes });
-    const saved = await this.repo.save(Object.assign(tournament, changes));
-    this.emitUpdated(saved);
-    return saved;
+    return manager.save(Object.assign(tournament, changes));
   }
 
   /**

@@ -1,8 +1,8 @@
 # Dữ liệu người chơi trong giải và hồ sơ
 
 Lợi (đăng ký, duyệt, check-in), Khánh (tab Người chơi, trang hồ sơ) và Dũng (bắt đầu giải) dùng chung
-các dạng dữ liệu dưới đây. Phần **đọc** đã chạy với dữ liệu mẫu (`npm run db:seed`); phần **ghi**
-là việc #14 của Lợi.
+các dạng dữ liệu dưới đây. Phần **đọc** và phần **ghi** (đăng ký, duyệt, check-in: việc #14 của
+Lợi) đều đã chạy với dữ liệu mẫu (`npm run db:seed`).
 
 - Kiểu dữ liệu: `server/src/modules/entries/entry.types.ts`, `server/src/modules/users/user.types.ts`
   (server) và `client/src/api/types.ts` (client). Sửa một bên thì sửa cả bên kia và file này.
@@ -50,16 +50,65 @@ Dũng lấy người vào nhánh bằng `EntriesService.findEligibleForBracket(t
 
 - đã check-in, đã sắp theo hạt giống), không tự viết lại điều kiện.
 
-Phần ghi (Lợi), đường dẫn theo trang thiết kế:
+## Phần ghi: đăng ký, hủy, check-in, ban tổ chức sửa (Lợi, việc #14)
 
-| Method | Đường dẫn                     | Quyền       |
-| ------ | ----------------------------- | ----------- |
-| POST   | `/tournaments/:id/entries`    | Đăng nhập   |
-| DELETE | `/tournaments/:id/entries/me` | Đăng nhập   |
-| POST   | `/tournaments/:id/check-in`   | Đăng nhập   |
-| PATCH  | `/entries/:id`                | Ban tổ chức |
+| Method | Đường dẫn                     | Quyền                          | Thân                                   | Trả về          |
+| ------ | ----------------------------- | ------------------------------ | -------------------------------------- | --------------- |
+| POST   | `/tournaments/:id/entries`    | Đăng nhập                      | `{}` hoặc `{ teamName, teamMembers? }` | 201 `EntryView` |
+| DELETE | `/tournaments/:id/entries/me` | Đăng nhập                      | (không có)                             | 204             |
+| POST   | `/tournaments/:id/check-in`   | Đăng nhập                      | (không có)                             | 200 `EntryView` |
+| PATCH  | `/entries/:id`                | Ban tổ chức của giải, quản trị | `{ status?, seed?, checkedIn? }`       | 200 `EntryView` |
 
-Ghi xong thì phát `RealtimeEvent.EntriesUpdated` (xem [realtime.md](realtime.md)).
+Kiểu thân: `RegisterEntryInput`, `UpdateEntryInput` (`client/src/api/types.ts`; bản gốc
+`server/src/modules/entries/dto/`).
+
+**Đăng ký** (`POST /tournaments/:id/entries`)
+
+- Chỉ khi giải đang `registration`. Giải cần duyệt → lượt mới `pending`, không → `approved` luôn.
+- **Còn chỗ** khi số lượt `pending` + `approved` chưa đạt `maxParticipants`. Lượt chờ duyệt cũng
+  giữ chỗ để không nhận quá số người; lượt bị loại thì nhả chỗ.
+- Mỗi người một lượt mỗi giải. Đã đăng ký → 409. Đã bị loại → 409 riêng, không đăng ký lại được.
+- Đội: `teamName` (tối đa 64 ký tự) và `teamMembers` (tối đa 10 tên, chỉ là chữ). Gửi
+  `teamMembers` mà không có `teamName` → 400. Giải chưa có cột "đấu theo đội" nên giải nào cũng
+  nhận cả đăng ký cá nhân lẫn đội.
+
+**Hủy đăng ký** (`DELETE /tournaments/:id/entries/me`)
+
+- Xóa hẳn lượt đăng ký để nhả chỗ. Chỉ trước khi giải bắt đầu (`registration`, `check_in`).
+- Lượt đã bị loại → 409: không cho hủy rồi đăng ký lại để lách việc bị loại.
+
+**Check-in** (`POST /tournaments/:id/check-in`)
+
+- Chỉ khi giải đang `check_in` và lượt đã `approved`. Đã check-in rồi thì trả lại như cũ, không
+  lỗi, không phát sự kiện.
+
+**Ban tổ chức sửa** (`PATCH /entries/:id`): gửi khóa nào đổi khóa đó, gửi được nhiều khóa một lúc.
+Chỉ trước khi giải bắt đầu; giải đã bắt đầu → 409 (danh sách đã chốt). Không phải ban tổ chức → 403.
+
+- `status`: duyệt / loại / đưa về chờ duyệt. Duyệt khi số lượt `approved` đã bằng
+  `maxParticipants` → 409. Rời trạng thái `approved` thì bỏ check-in; bị loại thì bỏ cả hạt giống.
+  Duyệt xong, người chơi nhận thông báo `entry_approved` ở chuông.
+- `checkedIn`: `true` check-in thay, `false` hủy check-in. Chỉ khi giải đang `check_in`; check-in
+  thay lượt chưa duyệt → 409.
+- `seed`: 1 đến `maxParticipants`, `null` bỏ hạt giống. Số đó đang thuộc người khác thì **hai người
+  đổi chỗ** (người kia nhận hạt giống cũ của người này, có thể là `null`), nên không bao giờ trùng.
+  Lượt bị loại không xếp hạt giống được (409).
+
+**Chung**
+
+- Mọi thao tác ghi chạy trong một transaction có khóa hàng giải (giống API bắt đầu giải của Dũng):
+  hai người đăng ký cùng lúc không vượt số người tối đa; check-in không chen vào lúc đang sinh nhánh.
+- Giải nháp của người khác → 404 như giải không tồn tại (giống `GET /tournaments/:id`).
+- Ghi xong (sau khi commit) server phát `entries.updated` với `{ tournamentId }`
+  ([realtime.md](realtime.md)). Tab Tổng quan, tab Người chơi và trang Duyệt và check-in đều đã nghe.
+
+| Mã  | Khi nào                                                                                                       |
+| --- | ------------------------------------------------------------------------------------------------------------- |
+| 400 | Dữ liệu sai, có khóa lạ, thân `PATCH` rỗng, hạt giống ngoài 1..`maxParticipants`, thành viên mà thiếu tên đội |
+| 401 | Chưa đăng nhập                                                                                                |
+| 403 | `PATCH /entries/:id` mà không phải ban tổ chức của giải                                                       |
+| 404 | Không có giải / lượt đăng ký; giải nháp của người khác; hủy hoặc check-in khi chưa đăng ký                    |
+| 409 | Sai bước của giải, đã đủ người, đã đăng ký, đã bị loại, lượt chưa duyệt mà check-in, giải đã bắt đầu          |
 
 ## `GET /api/me/tournaments`
 

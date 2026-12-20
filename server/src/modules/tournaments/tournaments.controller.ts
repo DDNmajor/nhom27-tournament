@@ -66,7 +66,8 @@ export class TournamentsController {
     description: 'Dữ liệu sai, số ván riêng không hợp thể thức, mốc thời gian sai thứ tự',
   })
   @ApiConflictResponse({
-    description: 'Giải đã bắt đầu: không đổi được thể thức, số ván, số người tối đa',
+    description:
+      'Giải đã bắt đầu: không đổi được thể thức, số ván, số người tối đa; hoặc hạ số người tối đa xuống dưới số người đã duyệt',
   })
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateTournamentDto) {
     return this.service.update(id, dto);
