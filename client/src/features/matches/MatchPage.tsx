@@ -82,6 +82,7 @@ export default function MatchPage() {
     [RealtimeEvent.MatchUpdated]: (payload) => {
       if (payload.matchId === match?.id) reload();
     },
+    [RealtimeEvent.TournamentUpdated]: reload,
   });
 
   useEffect(() => {

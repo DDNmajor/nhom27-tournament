@@ -18,6 +18,15 @@ import { MatchesService } from './matches.service';
 export class MatchesController {
   constructor(private readonly service: MatchesService) {}
 
+  @Get('me/matches')
+  @Auth()
+  @ApiOkResponse({
+    description: 'MyMatchesResponse: các trận đang chờ mình báo hoặc xác nhận tỉ số',
+  })
+  findMyMatches(@CurrentUser() user: AuthUser) {
+    return this.service.findMyMatches(user);
+  }
+
   @Get('tournaments/:id/matches')
   @OptionalAuth()
   @ApiOkResponse({ description: 'TournamentMatchesResponse: { tournamentId, rounds, items }' })

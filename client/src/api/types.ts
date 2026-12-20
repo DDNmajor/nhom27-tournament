@@ -350,6 +350,31 @@ export interface MatchScoreInput {
   score2: number;
 }
 
+/** Một trận đang diễn ra của chính mình: GET /me/matches. */
+export interface MyMatch {
+  id: number;
+  tournamentId: number;
+  tournamentName: string;
+  game: string;
+  round: number;
+  /** Tổng số vòng của nhánh để gọi tên vòng (Tứ kết, Bán kết, Chung kết). */
+  rounds: number;
+  bestOf: BestOf;
+  status: MatchStatus;
+  opponent: BracketPlayer;
+  /** true khi mình chưa báo tỉ số (cần vào báo hoặc xác nhận tỉ số đối thủ). */
+  needsMyReport: boolean;
+  /** Tỉ số mình đã báo theo góc nhìn (điểm mình - điểm đối thủ); null nếu mình chưa báo. */
+  myReport: { myScore: number; opponentScore: number } | null;
+  /** Tỉ số đối thủ đã báo theo góc nhìn (điểm mình - điểm đối thủ); null nếu đối thủ chưa báo. */
+  opponentReport: { myScore: number; opponentScore: number } | null;
+  updatedAt: string;
+}
+
+export interface MyMatchesResponse {
+  items: MyMatch[];
+}
+
 // ---- Thông báo (chuông trên thanh điều hướng) ----
 
 export type NotificationType =
