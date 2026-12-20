@@ -5,11 +5,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { Entry } from '../entries/entry.entity';
 import { compareEntries, isEligibleForBracket } from '../entries/entries.service';
 import { Match, MatchStatus } from '../matches/match.entity';
 import type { AuthUser } from '../auth/auth-user';
+import { NotificationsService } from '../notifications/notifications.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { RealtimeEvent } from '../realtime/realtime-events';
 import { assertVisibleTournament } from '../tournaments/tournament-access';
@@ -61,6 +62,7 @@ export class BracketsService {
     private readonly dataSource: DataSource,
     private readonly realtime: RealtimeGateway,
     private readonly afterCommit: AfterCommit,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async getBracket(tournamentId: number, viewer?: AuthUser): Promise<BracketResponse> {
@@ -126,7 +128,9 @@ export class BracketsService {
         throw new ConflictException('Giải đã có nhánh đấu');
       }
 
-      const entries = (await manager.find(Entry, { where: { tournamentId } }))
+      const entries = (
+        await manager.find(Entry, { where: { tournamentId }, relations: { user: true } })
+      )
         .filter(isEligibleForBracket)
         .sort(compareEntries);
       if (entries.length < 2) {
@@ -171,6 +175,8 @@ export class BracketsService {
       }
 
       await manager.update(Tournament, { id: tournamentId }, { status: TournamentStatus.Ongoing });
+      // Trận đủ hai người ngay từ đầu (vòng 1, hoặc vòng 2 khi cả hai đều được bye) → báo đến lượt đấu.
+      this.notifyReady(manager, tournament, [...bySlot.values()], entries);
       this.afterCommit.run(manager, () => {
         this.realtime.emitToTournament(tournamentId, RealtimeEvent.BracketUpdated, {
           tournamentId,
@@ -230,6 +236,14 @@ export class BracketsService {
       if (slot === 2) update.player2Id = winnerId;
       else update.player1Id = winnerId;
       await manager.update(Match, { id: next.id }, update);
+      if (status === MatchStatus.Ready && other !== null) {
+        const [players, tournament] = await Promise.all([
+          manager.find(Entry, { where: { id: In([winnerId, other]) }, relations: { user: true } }),
+          manager.findOne(Tournament, { where: { id: next.tournamentId } }),
+        ]);
+        const ready = { ...next, ...update };
+        if (tournament) this.notifyReady(manager, tournament, [ready], players);
+      }
       this.afterCommit.run(manager, () => {
         this.realtime.emitToTournament(next.tournamentId, RealtimeEvent.MatchUpdated, {
           matchId: next.id,
@@ -253,6 +267,36 @@ export class BracketsService {
         tournamentId: tournament.id,
         status: TournamentStatus.Finished,
       });
+    });
+  }
+
+  /**
+   * Báo "đến lượt đấu" cho hai người chơi của mỗi trận đang ready, sau khi transaction commit (để
+   * bấm vào thông báo là thấy trận đã sẵn sàng). Gửi thông báo hỏng thì chỉ ghi log, xem
+   * NotificationsService. `entries` phải đã nạp `user`.
+   */
+  private notifyReady(
+    manager: EntityManager,
+    tournament: Pick<Tournament, 'id' | 'name'>,
+    matches: Pick<Match, 'id' | 'status' | 'player1Id' | 'player2Id'>[],
+    entries: Entry[],
+  ): void {
+    const byId = new Map(entries.map((e) => [e.id, e]));
+    const player = (entryId: number | null) => {
+      const entry = entryId === null ? undefined : byId.get(entryId);
+      return entry ? { userId: entry.userId, displayName: entry.user.displayName } : null;
+    };
+    const notices = matches.flatMap((m) => {
+      const player1 = player(m.player1Id);
+      const player2 = player(m.player2Id);
+      if (m.status !== MatchStatus.Ready || !player1 || !player2) return [];
+      return [
+        { id: m.id, tournament: { id: tournament.id, name: tournament.name }, player1, player2 },
+      ];
+    });
+    if (notices.length === 0) return;
+    this.afterCommit.run(manager, () => {
+      for (const notice of notices) void this.notifications.matchReady(notice);
     });
   }
 }

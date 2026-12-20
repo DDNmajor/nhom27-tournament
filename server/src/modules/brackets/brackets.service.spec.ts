@@ -5,6 +5,7 @@ import { Match, MatchStatus } from '../matches/match.entity';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { RealtimeEvent } from '../realtime/realtime-events';
 import { Tournament, TournamentFormat, TournamentStatus } from '../tournaments/tournament.entity';
+import type { NotificationsService } from '../notifications/notifications.service';
 import { AfterCommit } from './after-commit';
 import { BracketsService, toBracketMatch } from './brackets.service';
 
@@ -65,6 +66,9 @@ interface SetupOptions {
   matches?: Match[];
 }
 
+/** Đủ phần của find(Entry, { where: { id: In([...]) } }) mà test cần đọc. */
+type FindByIds = { where: { id?: { _value?: number[] } } };
+
 function setupService(opts: SetupOptions = {}) {
   const tournament =
     opts.tournament === null
@@ -76,6 +80,7 @@ function setupService(opts: SetupOptions = {}) {
           status: TournamentStatus.CheckIn,
           bestOf: 3,
           bestOfOverrides: { final: 5 },
+          name: 'Weekly #9',
           ...opts.tournament,
         });
   const rows: Match[] = [...(opts.matches ?? [])];
@@ -95,7 +100,12 @@ function setupService(opts: SetupOptions = {}) {
   );
 
   const manager = {
-    find: jest.fn(async (): Promise<Entry[]> => foundEntries),
+    // any[]: vài test ghi đè find bằng hàm không tham số.
+    find: jest.fn<Promise<Entry[]>, any[]>(async (_entity: unknown, options?: FindByIds) => {
+      // find(Entry, { where: { id: In([...]) } }) lúc đẩy người thắng: chỉ trả các entry được hỏi.
+      const ids = options?.where.id?._value;
+      return ids ? foundEntries.filter((e) => ids.includes(e.id)) : foundEntries;
+    }),
     findOne: jest.fn(async (entity: unknown, options: { where: { id: number } }) => {
       if (entity === Tournament)
         return tournament ? Object.assign(new Tournament(), tournament) : null;
@@ -121,6 +131,7 @@ function setupService(opts: SetupOptions = {}) {
   const queued: (() => void)[] = [];
   const commit = () => queued.splice(0).forEach((task) => task());
   const afterCommit = { run: jest.fn((_m: EntityManager, task: () => void) => queued.push(task)) };
+  const notifications = { matchReady: jest.fn(async () => undefined) };
 
   const service = new BracketsService(
     { find: jest.fn(async () => rows) } as unknown as Repository<Match>,
@@ -128,8 +139,9 @@ function setupService(opts: SetupOptions = {}) {
     { transaction } as unknown as import('typeorm').DataSource,
     { emitToTournament: emit } as unknown as RealtimeGateway,
     afterCommit as unknown as AfterCommit,
+    notifications as unknown as NotificationsService,
   );
-  return { service, tournament, rows, manager, transaction, emit, commit };
+  return { service, tournament, rows, manager, transaction, emit, commit, notifications };
 }
 
 const seededEntries = (n: number) =>
@@ -239,7 +251,10 @@ describe('BracketsService.generate (POST /tournaments/:id/bracket)', () => {
         ] as Entry[],
     );
     await service.generate(7);
-    expect(manager.find).toHaveBeenCalledWith(Entry, { where: { tournamentId: 7 } });
+    expect(manager.find).toHaveBeenCalledWith(Entry, {
+      where: { tournamentId: 7 },
+      relations: { user: true },
+    });
     // Chỉ 101 và 104 vào nhánh; 102 chưa duyệt, 103 chưa check-in.
     const round1 = rows.filter((m) => m.round === 1);
     expect(round1).toHaveLength(1);
@@ -361,6 +376,58 @@ describe('BracketsService.generate (POST /tournaments/:id/bracket)', () => {
       [7, RealtimeEvent.BracketUpdated, { tournamentId: 7 }],
       [7, RealtimeEvent.TournamentUpdated, { tournamentId: 7, status: TournamentStatus.Ongoing }],
     ]);
+  });
+});
+
+describe('BracketsService – thông báo đến lượt đấu', () => {
+  it('bắt đầu giải: báo cho hai người của từng trận ready, chỉ sau commit', async () => {
+    // 3 người: hạt giống 1 được bye, trận 2 vs 3 ready ngay.
+    const { service, notifications, commit } = setupService({ entries: seededEntries(3) });
+    await service.generate(7);
+    expect(notifications.matchReady).not.toHaveBeenCalled();
+    commit();
+    expect(notifications.matchReady).toHaveBeenCalledTimes(1);
+    expect(notifications.matchReady).toHaveBeenCalledWith({
+      id: expect.any(Number),
+      tournament: { id: 7, name: 'Weekly #9' },
+      player1: { userId: 202, displayName: 'Người 102' },
+      player2: { userId: 203, displayName: 'Người 103' },
+    });
+  });
+
+  it('đẩy người thắng làm trận sau đủ người → báo; trận sau còn chờ → không báo', async () => {
+    const ongoing = { status: TournamentStatus.Ongoing };
+    const done = match({ id: 1, tournamentId: 7, status: MatchStatus.Completed, winnerId: 2 });
+    const entries = [
+      { id: 2, seed: 2 },
+      { id: 3, seed: 3 },
+    ];
+    const next = (player2Id: number | null) =>
+      match({
+        id: 9,
+        tournamentId: 7,
+        round: 2,
+        player1Id: null,
+        player2Id,
+        status: MatchStatus.Pending,
+        nextMatchId: null,
+        nextMatchSlot: null,
+      });
+
+    const full = setupService({ tournament: ongoing, entries, matches: [done, next(3)] });
+    await full.service.advanceWinner(1);
+    full.commit();
+    expect(full.notifications.matchReady).toHaveBeenCalledWith({
+      id: 9,
+      tournament: { id: 7, name: 'Weekly #9' },
+      player1: { userId: 102, displayName: 'Người 2' },
+      player2: { userId: 103, displayName: 'Người 3' },
+    });
+
+    const waiting = setupService({ tournament: ongoing, entries, matches: [done, next(null)] });
+    await waiting.service.advanceWinner(1);
+    waiting.commit();
+    expect(waiting.notifications.matchReady).not.toHaveBeenCalled();
   });
 });
 
