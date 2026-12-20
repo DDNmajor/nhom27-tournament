@@ -3,23 +3,24 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { compare, hash } from 'bcryptjs';
 import { Not, Repository } from 'typeorm';
 import { BCRYPT_ROUNDS, type PublicUser, toPublicUser } from '../auth/auth-user';
+import { BracketsService } from '../brackets/brackets.service';
 import { Entry, EntryStatus } from '../entries/entry.entity';
 import { Tournament, TournamentStatus } from '../tournaments/tournament.entity';
 import { User } from './user.entity';
 import type { ChangePasswordDto, UpdateMeDto } from './dto/update-me.dto';
-import type { PublicProfile } from './user.types';
+import type { Placement, PublicProfile } from './user.types';
 
 const iso = (date: Date | null) => date?.toISOString() ?? null;
 
 // Owner: Huy. Đọc hồ sơ công khai (Khánh làm trang /users/:id, việc #18); sửa hồ sơ và đổi mật
 // khẩu của chính mình (việc #19).
-// TODO(Dũng, #15): khi có thứ hạng cuối, thêm placement vào ProfileTournament.
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectRepository(Entry) private readonly entries: Repository<Entry>,
     @InjectRepository(Tournament) private readonly tournaments: Repository<Tournament>,
+    private readonly brackets: BracketsService,
   ) {}
 
   async getPublicProfile(id: number): Promise<PublicProfile> {
@@ -42,6 +43,8 @@ export class UsersService {
       }),
     ]);
 
+    const placements = await this.placements(entries);
+
     return {
       id: user.id,
       displayName: user.displayName,
@@ -57,6 +60,7 @@ export class UsersService {
         entryId: e.id,
         entryStatus: e.status,
         teamName: e.teamName,
+        placement: placements.get(e.id) ?? null,
       })),
       organized: organized.map((t) => ({
         tournamentId: t.id,
@@ -66,6 +70,28 @@ export class UsersService {
         startsAt: iso(t.startsAt),
       })),
     };
+  }
+
+  /**
+   * Hạng cuối của từng lượt đăng ký ở các giải đã kết thúc, theo entryId. Dùng chung cách tính với
+   * GET /tournaments/:id/standings. Giải kết thúc sớm (chưa xong chung kết) thì không có hạng.
+   */
+  private async placements(entries: Entry[]): Promise<Map<number, Placement>> {
+    const finished = [
+      ...new Set(
+        entries
+          .filter((e) => e.tournament.status === TournamentStatus.Finished)
+          .map((e) => e.tournamentId),
+      ),
+    ];
+    const result = new Map<number, Placement>();
+    const all = await Promise.all(finished.map((id) => this.brackets.getStandings(id)));
+    for (const standings of all) {
+      for (const row of standings.items) {
+        result.set(row.entryId, { rank: row.rank, label: row.rankLabel });
+      }
+    }
+    return result;
   }
 
   /** PATCH /users/me: chỉ đổi những khóa có gửi lên. Trả về tài khoản sau khi sửa. */

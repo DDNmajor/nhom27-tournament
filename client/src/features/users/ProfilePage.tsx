@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import type { PublicProfile, TournamentStatus } from '../../api/types';
+import type { Placement, PublicProfile, TournamentStatus } from '../../api/types';
 import {
   Alert,
   Badge,
@@ -24,7 +24,6 @@ import { useAuth } from '../auth/AuthContext';
 import './ProfilePage.css';
 
 // Owner: Khánh (việc #18).
-// TODO: thêm cột thứ hạng cuối ở bảng giải đã tham gia khi Dũng (#15) bổ sung vào PublicProfile.
 
 type PlayedFilter = 'all' | 'ongoing' | 'open' | 'finished';
 
@@ -43,6 +42,14 @@ function quickLinkForTournament(tournamentId: number, status: TournamentStatus) 
     return { to: `/tournaments/${tournamentId}/bracket`, label: 'Nhánh đấu' };
   }
   return { to: `/tournaments/${tournamentId}`, label: 'Xem giải' };
+}
+
+/** Ô "Hạng": vô địch, á quân nổi bật; giải chưa xong hoặc kết thúc sớm thì gạch ngang. */
+function PlacementCell({ placement }: { placement: Placement | null }) {
+  if (!placement) return <span className="up-muted">—</span>;
+  if (placement.rank === 1) return <Badge tone="warning">Vô địch</Badge>;
+  if (placement.rank === 2) return <Badge tone="info">Á quân</Badge>;
+  return <span className="up-rank">Hạng {placement.label}</span>;
 }
 
 function topGameName(games: string[]): string | null {
@@ -84,6 +91,7 @@ export function ProfilePage() {
       (t) => t.status === 'registration' || t.status === 'check_in',
     ).length;
     const finished = played.filter((t) => t.status === 'finished').length;
+    const titles = played.filter((t) => t.placement?.rank === 1).length;
     const favoriteGame = topGameName(
       played.length > 0 ? played.map((t) => t.game) : organized.map((t) => t.game),
     );
@@ -93,6 +101,7 @@ export function ProfilePage() {
       ongoing,
       open,
       finished,
+      titles,
       organized: organized.length,
       favoriteGame,
     };
@@ -186,7 +195,9 @@ export function ProfilePage() {
             </div>
             <div className="up-stat-box" data-tone="success">
               <div className="up-stat-value">{stats.finished}</div>
-              <div className="up-stat-label">Đã hoàn thành</div>
+              <div className="up-stat-label">
+                Đã hoàn thành{stats.titles > 0 ? ` · ${stats.titles} lần vô địch` : ''}
+              </div>
             </div>
             <div className="up-stat-box" data-tone="warning">
               <div className="up-stat-value">{stats.organized}</div>
@@ -294,6 +305,7 @@ export function ProfilePage() {
                         <th>Game</th>
                         <th>Thể thức</th>
                         <th>Trạng thái giải</th>
+                        <th>Hạng</th>
                         <th>Đăng ký</th>
                         <th>Bắt đầu</th>
                         <th />
@@ -320,6 +332,9 @@ export function ProfilePage() {
                               <Badge tone={tournamentStatusTone[item.status]}>
                                 {tournamentStatusLabel[item.status]}
                               </Badge>
+                            </td>
+                            <td>
+                              <PlacementCell placement={item.placement} />
                             </td>
                             <td>
                               <Badge tone={entryStatusTone[item.entryStatus]}>

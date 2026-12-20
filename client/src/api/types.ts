@@ -185,6 +185,31 @@ export interface BracketResponse {
   matches: BracketMatch[];
 }
 
+// ---------- Thứ hạng chung cuộc: GET /tournaments/:id/standings ----------
+// Bản gốc: server/src/modules/brackets/standings.ts.
+
+/** Một dòng thứ hạng: mỗi người vào nhánh một dòng, hạng 1 đứng đầu. */
+export interface StandingRow {
+  rank: number;
+  /** "1", "2", "3-4", "5-8"… (đồng hạng ghi dạng "từ-tới"). */
+  rankLabel: string;
+  entryId: number;
+  userId: number;
+  displayName: string;
+  seed: number | null;
+  wins: number;
+  losses: number;
+  gamesWon: number;
+  gamesLost: number;
+}
+
+export interface StandingsResponse {
+  tournamentId: number;
+  tournamentStatus: TournamentStatus;
+  /** Rỗng khi chung kết chưa xong (kể cả giải bị kết thúc sớm). */
+  items: StandingRow[];
+}
+
 // ---------- Người chơi trong giải: GET /tournaments/:id/entries ----------
 // Bản gốc: server/src/modules/entries/entry.types.ts. Quy ước: docs/entries.md.
 
@@ -294,6 +319,14 @@ export interface ProfileTournament {
   entryId: number;
   entryStatus: EntryStatus;
   teamName: string | null;
+  /** Thứ hạng cuối khi giải đã kết thúc và đấu xong chung kết; null nếu chưa có. */
+  placement: Placement | null;
+}
+
+/** Hạng cuối trong một giải. Đồng hạng: rank = hạng cao nhất của nhóm, label dạng "3-4". */
+export interface Placement {
+  rank: number;
+  label: string;
 }
 
 export interface OrganizedTournament {

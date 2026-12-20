@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Match } from '../matches/match.entity';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { Tournament } from '../tournaments/tournament.entity';
 import { AfterCommit } from './after-commit';
@@ -12,7 +13,7 @@ import { StandingsController } from './standings.controller';
 // Không import MatchesModule: MatchesModule sẽ import BracketsModule để gọi advanceWinner,
 // import ngược lại sẽ thành vòng lặp. Repository Match khai trực tiếp ở đây.
 @Module({
-  imports: [TypeOrmModule.forFeature([Match, Tournament]), RealtimeModule],
+  imports: [TypeOrmModule.forFeature([Match, Tournament]), RealtimeModule, NotificationsModule],
   controllers: [BracketsController, StandingsController],
   providers: [BracketsService, AfterCommit],
   exports: [BracketsService],
