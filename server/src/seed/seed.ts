@@ -28,10 +28,11 @@ const PLAYER_NAMES = [
   'Khói', 'Lửa Xanh', 'Mèo Mun', 'Nấm Lùn', 'Ốc Sên', 'Phượng', 'Quạ', 'Rồng Con',
 ];
 
-/** Thứ tự hạt giống ở vòng 1 cho nhánh 4 và 8 ô (viết tay cho dữ liệu mẫu, không phải thuật toán). */
+/** Thứ tự hạt giống ở vòng 1 cho nhánh 4, 8 và 16 ô (viết tay cho dữ liệu mẫu, không phải thuật toán). */
 const SEED_ORDER: Record<number, number[]> = {
   4: [1, 4, 2, 3],
   8: [1, 8, 4, 5, 2, 7, 3, 6],
+  16: [1, 16, 8, 9, 4, 13, 5, 12, 2, 15, 7, 10, 3, 14, 6, 11],
 };
 
 function loadEnv() {
@@ -129,8 +130,8 @@ async function seed(ds: DataSource) {
       ),
     );
 
-  /** Tạo nhánh loại trực tiếp đủ hình (4 hoặc 8 ô) cho các entry đã xếp hạt giống. */
-  async function createBracket(t: Tournament, seeded: Entry[], size: 4 | 8) {
+  /** Tạo nhánh loại trực tiếp đủ hình (4, 8 hoặc 16 ô) cho các entry đã xếp hạt giống. */
+  async function createBracket(t: Tournament, seeded: Entry[], size: 4 | 8 | 16) {
     const totalRounds = Math.log2(size);
     const byRound = new Map<number, Match[]>();
     // Tạo từ chung kết ngược về vòng 1 để trận sau đã có id khi trận trước trỏ tới.
@@ -190,6 +191,25 @@ async function seed(ds: DataSource) {
     else next.player2Id = match.winnerId;
     if (next.player1Id && next.player2Id) next.status = MatchStatus.Ready;
     await matches.save(next);
+  }
+
+  /**
+   * Đánh hết nhánh từ vòng 1 tới chung kết: hạt giống tốt hơn thắng, trừ các trận ghi trong
+   * `upsets` (dạng "vòng-vị trí"). Tỉ số đổi theo trận cho đỡ giống nhau, đúng số ván của trận.
+   */
+  async function playOut(byRound: Map<number, Match[]>, seeded: Entry[], upsets: string[]) {
+    const seedOf = new Map(seeded.map((e) => [e.id, e.seed ?? Infinity]));
+    for (const [round, row] of [...byRound.entries()].sort(([a], [b]) => a - b)) {
+      for (const stale of row) {
+        const match = await matches.findOneByOrFail({ id: stale.id });
+        if (match.status === MatchStatus.Completed) continue; // bye đã xong
+        const p1Better = seedOf.get(match.player1Id!)! < seedOf.get(match.player2Id!)!;
+        const p1Wins = upsets.includes(`${round}-${match.position}`) ? !p1Better : p1Better;
+        const need = (match.bestOf + 1) / 2;
+        const lost = (round * 3 + match.position) % need;
+        await finish(match, p1Wins ? need : lost, p1Wins ? lost : need);
+      }
+    }
   }
 
   const report = (match: Match, reporter: User, score1: number, score2: number) =>
@@ -260,7 +280,42 @@ async function seed(ds: DataSource) {
     organizerId: players[0].id,
   });
 
-  // ---- 7. Thông báo khớp với trạng thái các giải trên, để chuông có sẵn nội dung ----
+  // ---- Giải demo (#29): to hơn, để trình diễn trước lớp ----
+  // 7. Đã kết thúc, 16 người: nhánh 4 vòng đủ tỉ số, có vài trận lật kèo; hồ sơ có hạng cuối.
+  const t7 = await createTournament({
+    name: 'Cúp Mùa Đông 2026 · 16 người',
+    game: 'Tekken 8',
+    status: TournamentStatus.Finished,
+    bestOfOverrides: { semiFinal: 3, final: 5 },
+    description: 'Giải demo 16 người đã đấu xong, xem tab Kết quả và hồ sơ người chơi.',
+    startsAt: new Date('2026-12-13T12:00:00Z'),
+  });
+  const e7 = await register(t7, players, { checkedIn: 16, seeded: true });
+  await playOut(await createBracket(t7, e7, 16), e7, ['1-5', '2-1', '3-1', '4-0']);
+
+  // 8. Đang check-in, 16 người đã check-in đủ: BTC bấm "Bắt đầu giải" là có nhánh 16 người.
+  const t8 = await createTournament({
+    name: 'Demo trực tiếp · 16 người',
+    status: TournamentStatus.CheckIn,
+    description: 'Giải demo: mọi người đã check-in, ban tổ chức bấm Bắt đầu giải trên lớp.',
+    startsAt: new Date('2026-12-31T12:00:00Z'),
+  });
+  await register(t8, [...players].reverse(), { checkedIn: 16, seeded: true });
+
+  // 9. Đang check-in, 8 người đã check-in đủ: bản nhỏ để demo nhanh.
+  const t9 = await createTournament({
+    name: 'Demo trực tiếp · 8 người',
+    game: 'Idol Showdown',
+    status: TournamentStatus.CheckIn,
+    bestOf: 1 as BestOf,
+    bestOfOverrides: { final: 3 },
+    rules: 'Bo1, chung kết Bo3.',
+    description: 'Giải demo 8 người: bắt đầu, báo tỉ số, xem kết quả trong vài phút.',
+    startsAt: new Date('2026-12-31T13:00:00Z'),
+  });
+  await register(t9, players.slice(4, 12), { checkedIn: 8, seeded: true });
+
+  // ---- 10. Thông báo khớp với trạng thái các giải trên, để chuông có sẵn nội dung ----
   const notifications = ds.getRepository(Notification);
   const notify = (user: User, type: NotificationType, message: string, link: string) =>
     notifications.save(notifications.create({ userId: user.id, type, message, link }));
@@ -292,7 +347,7 @@ async function seed(ds: DataSource) {
     await notify(player, NotificationType.MatchDisputed, message, `/matches/${m4.id}`);
   }
 
-  return { admin, organizer, players, tournaments: [t1, t2, t3, t4, t5] };
+  return { admin, organizer, players, tournaments: [t1, t2, t3, t4, t5, t7, t8, t9] };
 }
 
 async function main() {

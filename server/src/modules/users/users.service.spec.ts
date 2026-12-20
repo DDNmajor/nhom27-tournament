@@ -1,8 +1,9 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { compare, hash } from 'bcryptjs';
 import type { Repository } from 'typeorm';
-import type { Entry } from '../entries/entry.entity';
-import type { Tournament } from '../tournaments/tournament.entity';
+import type { BracketsService } from '../brackets/brackets.service';
+import { type Entry, EntryStatus } from '../entries/entry.entity';
+import { type Tournament, TournamentStatus } from '../tournaments/tournament.entity';
 import { type User, UserRole } from './user.entity';
 import { UsersService } from './users.service';
 
@@ -49,6 +50,7 @@ async function setup() {
     repo as unknown as Repository<User>,
     {} as Repository<Entry>,
     {} as Repository<Tournament>,
+    {} as BracketsService,
   );
   return { row, service };
 }
@@ -103,5 +105,66 @@ describe('UsersService – sửa hồ sơ (#19)', () => {
       service.changePassword(1, { currentPassword: '123456', newPassword: '123456' }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(row.passwordHash).toBe(before);
+  });
+});
+
+describe('UsersService.getPublicProfile – thứ hạng cuối', () => {
+  const tournament = (id: number, status: TournamentStatus) =>
+    ({
+      id,
+      name: `Giải ${id}`,
+      game: 'SF6',
+      format: 'single_elimination',
+      status,
+      startsAt: null,
+    }) as Tournament;
+  const entry = (id: number, t: Tournament) =>
+    ({
+      id,
+      tournamentId: t.id,
+      tournament: t,
+      status: EntryStatus.Approved,
+      teamName: null,
+    }) as Entry;
+
+  it('giải đã kết thúc có hạng; giải đang đấu và giải kết thúc sớm thì null; chỉ hỏi giải đã kết thúc', async () => {
+    const done = tournament(1, TournamentStatus.Finished);
+    const early = tournament(2, TournamentStatus.Finished);
+    const live = tournament(3, TournamentStatus.Ongoing);
+    const getStandings = jest.fn(async (id: number) => ({
+      tournamentId: id,
+      tournamentStatus: TournamentStatus.Finished,
+      // Giải 2 kết thúc khi chưa đấu xong chung kết: server không xếp hạng.
+      items:
+        id === 1
+          ? [
+              { entryId: 99, rank: 1, rankLabel: '1' },
+              { entryId: 11, rank: 3, rankLabel: '3-4' },
+            ]
+          : [],
+    }));
+    const service = new UsersService(
+      {
+        findOneBy: jest.fn(async () => ({
+          id: 1,
+          displayName: 'A',
+          mainCharacter: null,
+          createdAt: new Date(),
+        })),
+      } as unknown as Repository<User>,
+      {
+        find: jest.fn(async () => [entry(11, done), entry(12, early), entry(13, live)]),
+      } as unknown as Repository<Entry>,
+      { find: jest.fn(async () => []) } as unknown as Repository<Tournament>,
+      { getStandings } as unknown as BracketsService,
+    );
+
+    const profile = await service.getPublicProfile(1);
+    expect(profile.tournaments.map((t) => t.placement)).toEqual([
+      { rank: 3, label: '3-4' },
+      null,
+      null,
+    ]);
+    expect(getStandings.mock.calls.map(([id]) => id).sort()).toEqual([1, 2]);
   });
 });

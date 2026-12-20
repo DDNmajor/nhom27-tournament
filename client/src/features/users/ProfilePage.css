@@ -306,7 +306,12 @@
 }
 
 .up-table {
-  min-width: 620px;
+  min-width: 860px;
+}
+
+/* Cột thể thức và các nhãn không xuống dòng; tên giải giữ đủ rộng để đọc liền. */
+.up-table tbody td:nth-child(3) {
+  white-space: nowrap;
 }
 
 .up-table thead th {
@@ -337,6 +342,7 @@
 }
 
 .up-tname {
+  min-width: 190px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -356,6 +362,16 @@
 .up-sub {
   font-size: 0.78rem;
   color: var(--muted);
+}
+
+.up-muted {
+  color: var(--muted);
+}
+
+.up-rank {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .up-date {

@@ -14,6 +14,14 @@ export interface ProfileTournament {
   entryId: number;
   entryStatus: EntryStatus;
   teamName: string | null;
+  /** Thứ hạng cuối khi giải đã kết thúc và đấu xong chung kết; null nếu chưa có. */
+  placement: Placement | null;
+}
+
+/** Hạng cuối trong một giải. Đồng hạng: rank = hạng cao nhất của nhóm, label dạng "3-4". */
+export interface Placement {
+  rank: number;
+  label: string;
 }
 
 export interface OrganizedTournament {
