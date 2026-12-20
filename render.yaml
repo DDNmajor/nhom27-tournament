@@ -1,0 +1,43 @@
+# Cấu hình Render (Blueprint): một dịch vụ Node chạy cả API lẫn giao diện.
+# Hướng dẫn từng bước: docs/trien-khai.md. Giá trị bí mật (sync: false) nhập trên Render, không ghi ở đây.
+services:
+  - type: web
+    name: nhom27-tournament
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    # Cài cả devDependencies (cần cho tsc, nest build, vite build), rồi build server + client.
+    buildCommand: npm ci --include=dev && npm run build
+    # Server phục vụ luôn client/dist ở cùng cổng (xem serveClient trong server/src/main.ts).
+    startCommand: npm run start -w server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      # Địa chỉ web Render cấp, ví dụ https://nhom27-tournament.onrender.com
+      - key: CLIENT_ORIGIN
+        sync: false
+      # Thông tin CSDL lấy ở trang dịch vụ MySQL trên Aiven.
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_NAME
+        value: defaultdb
+      - key: DB_USER
+        value: avnadmin
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL
+        value: 'true'
+      # Nội dung file ca.pem của Aiven (dán cả khối BEGIN ... END CERTIFICATE).
+      - key: DB_CA_CERT
+        sync: false
+      # Bài tập không có migration: để TypeORM tự tạo bảng theo entity.
+      - key: DB_SYNC
+        value: 'true'
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d

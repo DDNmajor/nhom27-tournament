@@ -127,6 +127,10 @@ update(@CurrentUser() user: AuthUser) {}  // nhớ viết: import type { AuthUse
 [docs/realtime.md](docs/realtime.md). Trang giải và tab Nhánh đấu đã nghe sẵn; server phát là tự
 cập nhật.
 
+## Triển khai
+
+Render (một dịch vụ chạy cả API lẫn giao diện) + Aiven MySQL. Từng bước: [docs/trien-khai.md](docs/trien-khai.md).
+
 ## Cơ sở dữ liệu (bản nháp)
 
 Sơ đồ quan hệ (ERD) và giải thích chi tiết: [docs/database.md](docs/database.md).
