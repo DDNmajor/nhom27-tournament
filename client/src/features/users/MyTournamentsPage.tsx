@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { MyEntry, MyTournamentsResponse } from '../../api/types';
+import type { MyEntry, MyMatchesResponse, MyTournamentsResponse } from '../../api/types';
 import {
   Alert,
   Badge,
@@ -19,12 +19,14 @@ import {
   tournamentStatusLabel,
   tournamentStatusTone,
 } from '../../lib/labels';
+import { UserEvent } from '../../lib/realtime-events';
+import { useUserRoom } from '../../lib/socket';
 import { useApi } from '../../lib/useApi';
 import { useAuth } from '../auth/AuthContext';
+import { MyMatchesSection } from './MyMatchesSection';
 import './MyTournamentsPage.css';
 
 // Owner: Khánh (việc #18).
-// TODO (P1): bổ sung mục trận đang chờ báo tỉ số từ GET /me/matches của Hòa.
 
 type ViewTab = 'all' | 'entries' | 'organized';
 
@@ -37,6 +39,12 @@ export function MyTournamentsPage() {
 
   const { data: apiData, error, loading } = useApi<MyTournamentsResponse>('/me/tournaments');
   const data = apiData ?? EMPTY;
+  // Trận đang đấu của mình. Lỗi ở đây chỉ báo trong mục trận, phần còn lại của trang vẫn hiện.
+  const myMatches = useApi<MyMatchesResponse>('/me/matches');
+  const matches = myMatches.data?.items ?? [];
+  // Đến lượt đấu, đối thủ báo tỉ số, tranh chấp đều có thông báo → tải lại danh sách trận.
+  // BTC phân xử xong thì không có thông báo: trận chỉ biến mất khi tải lại trang.
+  useUserRoom(user?.id, { [UserEvent.NotificationCreated]: myMatches.reload });
 
   const stats = useMemo(() => {
     const checkedIn = data.entries.filter(
@@ -50,6 +58,7 @@ export function MyTournamentsPage() {
       drafts,
     };
   }, [data]);
+  const matchesToReport = matches.filter((m) => m.needsMyReport).length;
 
   if (loading && !apiData) return <Loading />;
   if (error) {
@@ -94,6 +103,13 @@ export function MyTournamentsPage() {
       <div className="mt-stats">
         <div className="mt-stat-card">
           <div>
+            <div className="mt-stat-value">{matchesToReport}</div>
+            <div className="mt-stat-label">Trận cần xử lý</div>
+          </div>
+          <span className="mt-dot" data-tone="danger" aria-hidden />
+        </div>
+        <div className="mt-stat-card">
+          <div>
             <div className="mt-stat-value">{stats.entries}</div>
             <div className="mt-stat-label">Đã đăng ký</div>
           </div>
@@ -121,6 +137,8 @@ export function MyTournamentsPage() {
           <span className="mt-dot" data-tone="neutral" aria-hidden />
         </div>
       </div>
+
+      <MyMatchesSection matches={matches} error={myMatches.error} />
 
       <div className="mt-view-bar" role="group" aria-label="Chọn mục hiển thị">
         <Button

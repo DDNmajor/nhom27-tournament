@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { BracketPlayer, BracketResponse } from '../../../api/types';
+import type {
+  BracketPlayer,
+  BracketResponse,
+  StandingRow,
+  StandingsResponse,
+} from '../../../api/types';
 import {
   Alert,
   Badge,
@@ -19,20 +24,12 @@ import { useTournament } from '../TournamentLayout';
 import './ResultsTab.css';
 
 // Owner: Khánh (việc #18).
-// TODO: đổi nguồn dữ liệu chung cuộc sang GET /tournaments/:id/standings khi Dũng (#15) đẩy API lên.
+// Giải đã kết thúc: thứ hạng chung cuộc lấy từ GET /tournaments/:id/standings (server tính).
+// Giải đang đấu: tự tính bảng tạm từ nhánh (server không có API tạm tính).
 
-interface StandingRow {
-  rank: number;
-  rankLabel: string;
-  entryId: number;
-  userId: number;
-  displayName: string;
-  seed: number | null;
-  wins: number;
-  losses: number;
-  gamesWon: number;
-  gamesLost: number;
-  eliminated: boolean;
+/** Dòng bảng tạm tính: thêm cờ đã bị loại để hiện "Dừng bước" / "Đang thi đấu". */
+interface ResultRow extends StandingRow {
+  eliminated?: boolean;
 }
 
 interface PlayerStats {
@@ -125,7 +122,7 @@ function collectStats(bracket: BracketResponse): Map<number, PlayerStats> {
   return statsMap;
 }
 
-function toStandingRow(item: PlayerStats, rank: number, rankLabel: string): StandingRow {
+function toStandingRow(item: PlayerStats, rank: number, rankLabel: string): ResultRow {
   return {
     rank,
     rankLabel,
@@ -141,80 +138,17 @@ function toStandingRow(item: PlayerStats, rank: number, rankLabel: string): Stan
   };
 }
 
-function standingsFromBracket(
-  bracket: BracketResponse,
-  mode: 'final' | 'provisional',
-): StandingRow[] {
+/** Bảng tạm tính khi giải đang đấu: người còn trong nhánh lên trước, rồi xét thành tích. */
+function provisionalStandings(bracket: BracketResponse): ResultRow[] {
   const statsMap = collectStats(bracket);
-  if (statsMap.size === 0) return [];
-
-  if (mode === 'provisional' || bracket.format === 'round_robin') {
-    const sorted = Array.from(statsMap.values()).sort((a, b) => {
-      if (mode === 'provisional' && bracket.format === 'single_elimination') {
-        if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
-        if (b.highestRound !== a.highestRound) return b.highestRound - a.highestRound;
-      }
-      return compareByPerformance(a, b);
-    });
-    return sorted.map((item, idx) => toStandingRow(item, idx + 1, String(idx + 1)));
-  }
-
-  const finalMatch =
-    bracket.matches.find(
-      (m) => m.round === bracket.rounds && m.position === 0 && m.status === 'completed',
-    ) ?? bracket.matches.find((m) => m.nextMatchId === null && m.status === 'completed');
-
-  if (!finalMatch || !finalMatch.player1 || !finalMatch.player2 || !finalMatch.winnerEntryId) {
-    // Dự phòng nếu giải đánh dấu kết thúc nhưng chưa đủ dữ liệu trận chung kết.
-    const fallback = Array.from(statsMap.values()).sort(compareByPerformance);
-    return fallback.map((item, idx) => toStandingRow(item, idx + 1, String(idx + 1)));
-  }
-
-  const ranked = new Set<number>();
-  const rows: StandingRow[] = [];
-
-  const pushGroup = (entries: PlayerStats[], rank: number) => {
-    if (entries.length === 0) return;
-    const sorted = [...entries].sort(compareByPerformance);
-    const rankLabel = sorted.length === 1 ? String(rank) : `${rank}-${rank + sorted.length - 1}`;
-    for (const item of sorted) {
-      ranked.add(item.player.entryId);
-      rows.push(toStandingRow(item, rank, rankLabel));
+  const sorted = Array.from(statsMap.values()).sort((a, b) => {
+    if (bracket.format === 'single_elimination') {
+      if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
+      if (b.highestRound !== a.highestRound) return b.highestRound - a.highestRound;
     }
-  };
-
-  const championId = finalMatch.winnerEntryId;
-  const runnerUpId =
-    finalMatch.player1.entryId === championId
-      ? finalMatch.player2.entryId
-      : finalMatch.player1.entryId;
-
-  const champ = statsMap.get(championId);
-  const runner = statsMap.get(runnerUpId);
-  if (champ) pushGroup([champ], 1);
-  if (runner) pushGroup([runner], 2);
-
-  for (let round = bracket.rounds - 1; round >= 1; round--) {
-    const losers: PlayerStats[] = [];
-    for (const match of bracket.matches) {
-      if (match.round !== round || match.isBye || match.status !== 'completed') continue;
-      if (!match.player1 || !match.player2 || match.winnerEntryId === null) continue;
-      const loserId =
-        match.player1.entryId === match.winnerEntryId
-          ? match.player2.entryId
-          : match.player1.entryId;
-      if (ranked.has(loserId)) continue;
-      const record = statsMap.get(loserId);
-      if (record) losers.push(record);
-    }
-    pushGroup(losers, rows.length + 1);
-  }
-
-  // Đảm bảo không bỏ sót người chơi nào còn lại trong nhánh (kể cả khi nhánh lớn hơn 8 người).
-  const remaining = Array.from(statsMap.values()).filter((s) => !ranked.has(s.player.entryId));
-  pushGroup(remaining, rows.length + 1);
-
-  return rows;
+    return compareByPerformance(a, b);
+  });
+  return sorted.map((item, idx) => toStandingRow(item, idx + 1, String(idx + 1)));
 }
 
 function summarizeBracket(bracket: BracketResponse): BracketSummary {
@@ -277,6 +211,10 @@ export default function ResultsTab() {
     shouldFetch ? `/tournaments/${tournament.id}/bracket` : null,
   );
 
+  const final = useApi<StandingsResponse>(
+    isFinished ? `/tournaments/${tournament.id}/standings` : null,
+  );
+
   useTournamentRoom(tournament.id, {
     [RealtimeEvent.BracketUpdated]: reload,
     [RealtimeEvent.MatchUpdated]: reload,
@@ -285,10 +223,8 @@ export default function ResultsTab() {
   const [keyword, setKeyword] = useState('');
 
   const summary = useMemo(() => (data ? summarizeBracket(data) : null), [data]);
-  const standings = useMemo(
-    () => (data ? standingsFromBracket(data, isFinished ? 'final' : 'provisional') : []),
-    [data, isFinished],
-  );
+  const provisional = useMemo(() => (data ? provisionalStandings(data) : []), [data]);
+  const standings: ResultRow[] = isFinished ? (final.data?.items ?? []) : provisional;
 
   const filteredStandings = useMemo(() => {
     const q = keyword.trim().toLowerCase();
@@ -318,12 +254,28 @@ export default function ResultsTab() {
     );
   }
 
-  if (loading && !data) return <Loading />;
-  if (error) {
+  if ((loading && !data) || (isFinished && final.loading && !final.data)) return <Loading />;
+  if (error || final.error) {
     return (
       <Alert tone="error" title="Không tải được kết quả">
-        {error}
+        {error ?? final.error}
       </Alert>
+    );
+  }
+
+  // Ban tổ chức bấm kết thúc giải khi chung kết chưa xong: server không xếp hạng.
+  if (isFinished && data && data.matches.length > 0 && standings.length === 0) {
+    return (
+      <section className="rt-section">
+        <EmptyState title="Không có thứ hạng chung cuộc">
+          <p>Giải kết thúc khi chưa đấu xong, không có thứ hạng chung cuộc.</p>
+          <div className="rt-empty-action">
+            <ButtonLink to={`/tournaments/${tournament.id}/bracket`} variant="secondary" size="sm">
+              Xem nhánh đấu
+            </ButtonLink>
+          </div>
+        </EmptyState>
+      </section>
     );
   }
 
